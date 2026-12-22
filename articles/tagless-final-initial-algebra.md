@@ -11,13 +11,13 @@ publication_name: "nextbeat"
 
 友人から「Tagless Final はいいぞ」と勧められました。Tagless Final は、DSL（小さな言語）の書き方の一つで、構文木をデータとして作る「Initial」なやり方と対比されます。
 
-Initial と Final が並んでいれば、大学院まで圏論を学んできた身としては、始対象（initial object）と終対象（terminal object。final object とも呼ばれます）を連想します。構文木は始代数なので、その双対の終余代数（final coalgebra）のことかもしれません。気になったので、Google 検索の AI モードに「Tagless Final はなぜそう呼ばれている？」と聞いてみました（2026年11月頃）。返ってきたのはこうです。
+Initial と Final が並んでいれば、大学院まで圏論を学んできた身としては、始対象（initial object）と終対象（terminal object。final object とも呼ばれます）を連想します。構文木は始代数なので、その双対の終余代数（final coalgebra）のことかもしれません。気になったので、Google 検索の AI モードに「Tagless Final はなぜそう呼ばれている？」と聞いてみました（2026年11月頃）。その答えの一部です。
 
 > 圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
 
 ところが問い直すと、AI は前言を翻しました。その訂正にも出典はありません。
 
-そこで、Tagless Final の「Final」は圏論の Final（終対象・終余代数）なのか、違うなら数学的には何なのかを、原典を読んだうえで Lean 4 で証明を書いて確かめることにしました。先に結論を書いておくと、少なくとも一階の言語（通常の代数的データ型）では、Tagless Final も Initial と同じ始代数を別の形で表したものでした。
+そこで、Tagless Final の「Final」は圏論の Final（終対象・終余代数）なのか、違うなら数学的には何なのかを、原典を読んだうえで Lean 4 で証明を書いて確かめることにしました。確かめた結果、少なくとも一階の言語（通常の代数的データ型）では、Tagless Final も Initial と同じ始代数を別の形で表したものでした。
 
 前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。コードは Lean 4（v4.26.0）で書きました。エラーを見せるための1か所を除き、記事中のコードはすべて型検査を通しています。
 
@@ -29,29 +29,31 @@ Initial と Final が並んでいれば、大学院まで圏論を学んでき�
 
 ## 構文木を作ってから解釈する（Initial）
 
-まず思いつくのは、構文木をデータ型として定義するやり方です。
+Initial なやり方では、構文木をデータ型として定義します。
 
 ```lean
 inductive Expr where
-  | lit : Int → Expr
+  | literal : Int → Expr
   | add : Expr → Expr → Expr
 ```
+
+`literal` は整数リテラル、`add` は足し算です。たとえば `.add (.literal 1) (.literal 2)` が `1 + 2` です。
 
 解釈は、構文木を再帰的に畳み込む関数として書きます。「整数をどう解釈するか」と「足し算をどう解釈するか」の組を、解釈（インタプリタ）としてまとめておきます。
 
 ```lean
 structure ExprAlg (Y : Type) where
-  lit : Int → Y
+  literal : Int → Y
   add : Y → Y → Y
 
 def fold {Y : Type} (alg : ExprAlg Y) : Expr → Y
-  | .lit n   => alg.lit n
+  | .literal n   => alg.literal n
   | .add a b => alg.add (fold alg a) (fold alg b)
 
 def evalAlg : ExprAlg Int    := ⟨id, (· + ·)⟩
 def showAlg : ExprAlg String := ⟨toString, fun a b => s!"({a} + {b})"⟩
 
-def e1 : Expr := .add (.lit 1) (.add (.lit 2) (.lit 3))
+def e1 : Expr := .add (.literal 1) (.add (.literal 2) (.literal 3))
 
 #eval fold evalAlg e1  -- 6
 #eval fold showAlg e1  -- "(1 + (2 + 3))"
@@ -65,7 +67,7 @@ Tagless Final では構文木を作らず、式を「解釈を受け取って、
 
 ```lean
 def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
-  alg.add (alg.lit 1) (alg.add (alg.lit 2) (alg.lit 3))
+  alg.add (alg.literal 1) (alg.add (alg.literal 2) (alg.literal 3))
 
 #eval f1 evalAlg  -- 6
 #eval f1 showAlg  -- "(1 + (2 + 3))"
@@ -77,9 +79,19 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 
 どちらのやり方でも、解釈は後から何個でも足せます。新しい `ExprAlg` の値を1つ作るだけです。ここでの `Y` を型構成子 `F[_]` に一般化すると、Scala や Haskell でよく見る形になります。`F` に `IO` を渡せば本番用、`Id` や `State` を渡せばテスト用、という使い方もこの延長にあります。
 
-違いが出るのは構文を足すときです。Initial で引き算を足すには `Expr` を書き換えて、既存の解釈すべてに場合分けを足す必要があります。Final なら、引き算を持つ別の `structure` を用意すれば、既存の式やコードには手を入れずに済みます。表現問題（Expression Problem）と呼ばれる話ですね。
+違いが出るのは構文を足すときです。Initial で引き算を足すには `Expr` を書き換えて、既存の解釈すべてに場合分けを足す必要があります。Final なら、引き算を持つ別の `structure` を用意すれば、既存の式やコードには手を入れずに済みます。
 
-# AI に聞いたら「Final」の由来が二転三転した
+## なぜ Tagless なのか
+
+名前の前半の Tagless にも触れておきます。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値と関数を持つ言語を Initial で書こうとすると、事情が変わります。構文木を一つのデータ型にまとめると、評価結果も「整数か、真偽値か、関数か」の印（タグ）を付けた値で返すしかありません。足し算のたびに、実行時にタグを確かめることになります。
+
+原論文はこの問題を扱っていて、要旨にこうあります。
+
+> We have built the first family of tagless interpretations for a higher-order typed object language in a typed metalanguage (Haskell or ML) that require no dependent types, generalized algebraic data types, or postprocessing to eliminate tags.
+
+Final のやり方なら、解釈の型を `Y : Type → Type` に広げて、整数の式は `Y Int`、真偽値の式は `Y Bool` のように、対象言語の型をそのまま解釈の型に反映できます。そのためタグを持ち出さずに済みます。これが Tagless の意味です。この記事で追うのは、名前の後半の Final のほうです。
+
+# 「Final」の由来
 
 ## 2回目の答え
 
@@ -111,23 +123,11 @@ Initial と対になっている、という点では AI の2回目の答えは�
 
 「始代数（initial algebra）ではなく」とあるので、Initial との対比が名前の背景にあるのでしょう。「coalgebraic」という語からは終余代数を連想します。AI の最初の答えも、このあたりから出てきたのかもしれません。
 
-## Tagless の説明も揺れた
-
-本題から少し外れますが、「Tagless」の意味を聞いたときも AI の答えは揺れました。最初の説明は「型安全のため」でした。構文木に整数と真偽値を混ぜると `add(1, true)` のような式が書けてしまい、実行時に型タグを確認しなければならない、というものです。
-
-一階の言語なら、`IntExpr` と `BoolExpr` を相互再帰で分けて定義すれば型で防げます。そう指摘すると、AI はすぐに撤回して「本当の理由は拡張性」と言い直しました。
-
-ところが原論文の要旨を読むと、最初の説明は半分当たっていました。
-
-> We have built the first family of tagless interpretations for a higher-order typed object language in a typed metalanguage (Haskell or ML) that require no dependent types, generalized algebraic data types, or postprocessing to eliminate tags.
-
-対象は高階の型付き言語です。関数型 `A → B` を持つ言語では対象言語の型が無限にあるので、型ごとにデータ型を分けることはできません。それでも GADT や依存型を使わずにタグを消せる、というのが「Tagless」の主張です。AI は撤回しなくてよいところで撤回していました。
-
-## 数学的にはどうか
-
-名前の由来は分かりました。残るのは、Final の表現が数学的に Final なのかどうかです。高階の言語は扱いが重くなるので、以降は一階の例題の言語に絞って確かめます。
+ちなみに Tagless についても、AI は最初「型安全のため」と説明し、一階の言語なら型ごとにデータ型を分ければ済むと指摘すると撤回しました。前の章で見たとおり高階の言語では分けられないので、最初の説明は半分当たっていたことになります。
 
 # 構文木は始代数
+
+名前の由来は分かりました。残るのは、Final の表現が数学的に Final なのかどうかです。高階の言語は扱いが重くなるので、以降は一階の例題の言語に絞って確かめます。
 
 ## F-代数と始代数
 
@@ -198,12 +198,12 @@ $$
 ```lean
 inductive Term (X : Type) where
   | var : X → Term X
-  | lit : Int → Term X
+  | literal : Int → Term X
   | add : Term X → Term X → Term X
 
 def Term.bind {X Y : Type} : Term X → (X → Term Y) → Term Y
   | .var x,   k => k x
-  | .lit n,   _ => .lit n
+  | .literal n,   _ => .literal n
   | .add a b, k => .add (a.bind k) (b.bind k)
 
 def Term.join {X : Type} (t : Term (Term X)) : Term X := t.bind id  -- μ
@@ -216,11 +216,11 @@ def Term.join {X : Type} (t : Term (Term X)) : Term X := t.bind id  -- μ
 ```lean
 def toExpr : Term Empty → Expr
   | .var x   => nomatch x
-  | .lit n   => .lit n
+  | .literal n   => .literal n
   | .add a b => .add (toExpr a) (toExpr b)
 
 def ofExpr : Expr → Term Empty
-  | .lit n   => .lit n
+  | .literal n   => .literal n
   | .add a b => .add (ofExpr a) (ofExpr b)
 
 theorem to_of (e : Expr) : toExpr (ofExpr e) = e := by
@@ -229,7 +229,7 @@ theorem to_of (e : Expr) : toExpr (ofExpr e) = e := by
 theorem of_to (t : Term Empty) : ofExpr (toExpr t) = t := by
   induction t with
   | var x => exact nomatch x
-  | lit n => rfl
+  | literal n => rfl
   | add a b iha ihb => simp [toExpr, ofExpr, iha, ihb]
 ```
 
@@ -257,15 +257,15 @@ Lean で書くと、`Church` は `Type` ではなく `Type 1` に入ります。
 
 ```lean
 def toChurch (e : Expr) : Church := fun _ alg => fold alg e
-def fromChurch (c : Church) : Expr := c Expr ⟨.lit, .add⟩
+def fromChurch (c : Church) : Expr := c Expr ⟨.literal, .add⟩
 ```
 
 構文木を関数にして、また構文木に戻すと元に戻ることは、帰納法で証明できます。
 
 ```lean
-theorem fold_ctor (e : Expr) : fold ⟨.lit, .add⟩ e = e := by
+theorem fold_ctor (e : Expr) : fold ⟨.literal, .add⟩ e = e := by
   induction e with
-  | lit n => rfl
+  | literal n => rfl
   | add a b iha ihb => simp [fold, iha, ihb]
 
 theorem from_to (e : Expr) : fromChurch (toChurch e) = e := fold_ctor e
@@ -275,14 +275,14 @@ theorem from_to (e : Expr) : fromChurch (toChurch e) = e := fold_ctor e
 
 ```lean
 def IsHom {Y Z : Type} (β : ExprAlg Y) (γ : ExprAlg Z) (h : Y → Z) : Prop :=
-  (∀ n, h (β.lit n) = γ.lit n) ∧ (∀ a b, h (β.add a b) = γ.add (h a) (h b))
+  (∀ n, h (β.literal n) = γ.literal n) ∧ (∀ a b, h (β.add a b) = γ.add (h a) (h b))
 
 theorem to_from (c : Church)
     (param : ∀ (Y Z : Type) (β : ExprAlg Y) (γ : ExprAlg Z) (h : Y → Z),
       IsHom β γ h → h (c Y β) = c Z γ) :
     toChurch (fromChurch c) = c := by
   funext Y β
-  apply param Expr Y ⟨.lit, .add⟩ β (fold β)
+  apply param Expr Y ⟨.literal, .add⟩ β (fold β)
   exact ⟨fun _ => rfl, fun _ _ => rfl⟩
 ```
 
@@ -303,7 +303,7 @@ theorem to_from (c : Church)
 - $a$ から族を作って戻すと $\mathrm{fold}_\alpha(a)$ です。$\mathrm{fold}_\alpha = \mathrm{id}$ なので $a$ に戻ります。
 - 族 $x$ から $x_{(A,\alpha)}$ をとって族を作り直すと、$\mathrm{fold}_\beta(x_{(A,\alpha)})$ です。$\mathrm{fold}_\beta$ は代数の射なので、族の条件から $x_{(Y,\beta)}$ に等しくなります。
 
-最後に、$\lim U$ には成分ごとの演算（$\mathrm{lit}$ は各成分で $\beta$ の $\mathrm{lit}$、$\mathrm{add}$ は各成分で $\beta$ の $\mathrm{add}$）で $L$-代数の構造が入ります。代数の射 $h$ は $h(\beta.\mathrm{add}(x, y)) = \gamma.\mathrm{add}(hx, hy)$ を満たすので、こうしてできた族もまた族の条件を満たします。$\mathrm{fold}_\beta$ が代数の射であることから、上の全単射はこの構造を保ちます。□
+最後に、$\lim U$ には成分ごとの演算（$\mathrm{literal}$ は各成分で $\beta$ の $\mathrm{literal}$、$\mathrm{add}$ は各成分で $\beta$ の $\mathrm{add}$）で $L$-代数の構造が入ります。代数の射 $h$ は $h(\beta.\mathrm{add}(x, y)) = \gamma.\mathrm{add}(hx, hy)$ を満たすので、こうしてできた族もまた族の条件を満たします。$\mathrm{fold}_\beta$ が代数の射であることから、上の全単射はこの構造を保ちます。□
 
 Lean の `from_to` が前者、`to_from` が後者にあたります。後者で族の条件を使ったところで、Lean では仮定 `param` を使っています。
 
