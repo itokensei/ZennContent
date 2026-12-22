@@ -4,13 +4,14 @@ emoji: "🧮"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["lean4", "圏論", "関数型プログラミング", "taglessfinal", "ai"]
 published: false
+publication_name: "nextbeat"
 ---
 
 # はじめに
 
 友人から「Tagless Final はいいぞ」と勧められました。Tagless Final は、DSL（小さな言語）の書き方の一つで、構文木をデータとして作る「Initial」なやり方と対比されます。
 
-Initial と Final が並んでいれば、圏論をかじった身としては始対象（initial object）と終対象（final object）を連想します。代数の言葉でいえば、構文木は始代数で、その双対は終余代数（final coalgebra）です。気になって Google 検索の AI モードに「Tagless Final はなぜそう呼ばれている？」と聞くと、こう返ってきました。
+Initial と Final が並んでいれば、大学院まで圏論を学んできた身としては、始対象（initial object）と終対象（terminal object。final object とも呼ばれます）を連想します。代数の言葉でいえば、構文木は始代数で、その双対は終余代数（final coalgebra）です。気になって Google 検索の AI モードに「Tagless Final はなぜそう呼ばれている？」と聞くと（2026年11月頃）、こう返ってきました。
 
 > 圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
 
