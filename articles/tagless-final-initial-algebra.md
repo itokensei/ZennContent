@@ -32,7 +32,7 @@ publication_name: "nextbeat"
 
 ## 構文木を作ってから解釈する（Initial）
 
-Initial なやり方では、構文木をデータ型として定義します。
+Initial な方法では、構文木をデータ型として定義します。
 
 ```lean
 inductive Expr where
@@ -62,7 +62,7 @@ def e1 : Expr := .add (.literal 1) (.add (.literal 2) (.literal 3))
 #eval fold showAlg e1  -- "(1 + (2 + 3))"
 ```
 
-構文木というデータが先にあって、解釈は後から渡します。これが **Initial** なやり方です。
+構文木というデータが先にあって、解釈は後から渡します。これが **Initial** な方法です。
 
 ## 解釈を受け取る関数として書く（Final）
 
@@ -76,15 +76,15 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 #eval f1 showAlg  -- "(1 + (2 + 3))"
 ```
 
-同じ `1 + (2 + 3)` ですが、`f1` は `Expr` の木を作りません。渡された解釈 `alg` を使って、その場で値を組み立てるだけです。こちらが **Final** なやり方です。
+同じ `1 + (2 + 3)` ですが、`f1` は `Expr` の木を作りません。渡された解釈 `alg` を使って、その場で値を組み立てるだけです。こちらが **Final** な方法です。
 
 ## 何がうれしいのか
 
-どちらのやり方でも、解釈は後から何個でも足せます。新しい `ExprAlg` の値を1つ作るだけです。ここでの `Y` を型構成子 `F[_]` に一般化すると、Scala や Haskell でよく見る形になります。`F` に `IO` を渡せば本番用、`Id` や `State` を渡せばテスト用、という使い方もこの延長にあります。
+どちらの方法でも、解釈は後から何個でも足せます。新しい `ExprAlg` の値を1つ作るだけです。ここでの `Y` を型構成子 `F[_]` に一般化すると、Scala や Haskell でよく見る形になります。`F` に `IO` を渡せば本番用、`Id` や `State` を渡せばテスト用、という使い方もこの延長にあります。
 
 違いが出るのは構文を足すときです。Initial で引き算を足すには `Expr` を書き換えて、既存の解釈すべてに場合分けを足す必要があります。Final なら、引き算を持つ別の `structure` を用意すれば、既存の式やコードには手を入れずに済みます。
 
-## なぜ Tagless なのか
+## 補足：Tagless の意味
 
 名前の前半の Tagless にも触れておきます。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値と関数を持つ言語を Initial で書こうとすると、事情が変わります。構文木を一つのデータ型にまとめると、評価結果も「整数か、真偽値か、関数か」の印（タグ）を付けた値で返すしかありません。足し算のたびに、実行時にタグを確かめることになります。
 
@@ -92,43 +92,15 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 
 > We have built the first family of tagless interpretations for a higher-order typed object language in a typed metalanguage (Haskell or ML) that require no dependent types, generalized algebraic data types, or postprocessing to eliminate tags.
 
-Final のやり方なら、解釈の型を `Y : Type → Type` に広げて、整数の式は `Y Int`、真偽値の式は `Y Bool` のように、対象言語の型をそのまま解釈の型に反映できます。そのためタグを持ち出さずに済みます。これが Tagless の意味です。この記事で追うのは、名前の後半の Final のほうです。
-
-# 「Final」の由来
-
-## 2回目の答え
-
-最初の答えは冒頭のとおり「圏論の最終対象に由来」でした。そこで「Tagless Final が圏論的な Final ってどういうこと？」と聞き直すと、今度はこう返ってきました。
-
-> 結論から言うと、「Tagless Finalの『Final』は、厳密な圏論の『最終対象（Final Object）』そのものではない」というのが、原著論文の著者であるOleg Kiselyov氏らによって明かされている事実です。
->
-> 「（データ構造を構築する）Initial（初期）アプローチの対義語として、ふさわしいからFinal（最終）と呼ぶことにした」
-
-著者の発言として鉤括弧で引用していますが、出典はありません。
-
-## 原典を見ると
-
-著者の一人である Oleg Kiselyov 氏のサイトには、次のように書かれています。
-
-> Although the paper itself does not use the name `tagless-final', it gives a hint about its origins, which by now may be regarded as historical accidents.
-
-> The name `tagless-final' seems to have arose spontaneously, and stuck.
-
-論文のタイトルは "Finally Tagless, Partially Evaluated" で、Finally という語は入っていますが、`tagless-final` という呼び名は論文には出てきません。この呼び名は自然に広まって定着したもので、由来は「歴史的な偶然」とのことです。同じページには、二つの表現が対で名付けられたことも書かれています。
-
-> to be labeled, for historical reasons, `initial' and `final'.
-
-Initial と対になっている、という点では AI の2回目の答えは外れていません。ただ、著者の発言として引いた「対義語として、ふさわしいからFinalと呼ぶことにした」という文は、原典のどこにも見当たりませんでした。「ユーモア」という話もありません。訂正後の答えは、もっともらしい引用を作って著者の言葉にしていたことになります。
-
-ちなみに Tagless についても、AI は最初「型安全のため」と説明し、一階の言語なら型ごとにデータ型を分ければ済むと指摘すると撤回しました。
+Final の方法なら、解釈の型を `Y : Type → Type` に広げて、整数の式は `Y Int`、真偽値の式は `Y Bool` のように、対象言語の型をそのまま解釈の型に反映できます。そのためタグを持ち出さずに済みます。これが Tagless の意味です。この記事で追うのは、名前の後半の Final のほうです。
 
 # 構文木は始代数
 
-名前の由来は分かりました。ここからは数学の話です。高階の言語は扱いが重くなるので、以降は一階の例題の言語に絞ります。
+高階の言語は扱いが重くなるので、以降は一階の例題の言語に絞ります。
 
-## F-代数と始代数
+## F代数と始代数
 
-圏 $\mathcal{C}$ 上の関手 $L : \mathcal{C} \to \mathcal{C}$ に対し、対象 $Y$ と射 $\beta : LY \to Y$ の組 $(Y, \beta)$ を **$L$-代数** と呼びます。$L$-代数の射 $h : (Y, \beta) \to (Z, \gamma)$ は、$h \circ \beta = \gamma \circ Lh$ を満たす射 $h : Y \to Z$ です。$L$-代数の圏 $\mathbf{Alg}(L)$ の始対象を **始代数** と呼びます。
+圏 $\mathcal{C}$ 上の関手 $L : \mathcal{C} \to \mathcal{C}$ に対し、対象 $Y$ と射 $\beta : LY \to Y$ の組 $(Y, \beta)$ を **$L$代数** と呼びます。$L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ は、$h \circ \beta = \gamma \circ Lh$ を満たす射 $h : Y \to Z$ です。$L$代数の圏 $\mathbf{Alg}(L)$ の始対象を **始代数** と呼びます。
 
 例題の言語では、集合の圏 $\mathbf{Set}$ 上で
 
@@ -136,7 +108,7 @@ $$
 LX = \mathbb{Z} + X \times X
 $$
 
-とします。余積の普遍性から、射 $LY \to Y$ は「$\mathbb{Z} \to Y$ と $Y \times Y \to Y$ の組」と同じです。後者をカリー化すれば `Y → Y → Y` なので、Lean の `ExprAlg Y` は $L$-代数そのものです。そして `Expr` は $L$ の始代数で、任意の $L$-代数への唯一の射が `fold` です（次の節の Adámek の定理で裏付けます）。
+とします。余積の普遍性から、射 $LY \to Y$ は「$\mathbb{Z} \to Y$ と $Y \times Y \to Y$ の組」と同じです。後者をカリー化すれば `Y → Y → Y` なので、Lean の `ExprAlg Y` は $L$代数そのものです。そして `Expr` は $L$ の始代数で、任意の $L$代数への唯一の射が `fold` です（次の節の Adámek の定理で裏付けます）。
 
 ## 始代数の存在と Adámek の定理
 
@@ -158,7 +130,7 @@ $$
 
 $L$ は $\omega$-余極限を保つので、$LA \cong \operatorname{colim} LD$ です。$LD$ は $L0 \to L^2 0 \to \cdots$ で、これは $D$ から先頭の $0$ を除いたものです。先頭の1項を除いても余極限は変わらないので、$\operatorname{colim} LD \cong \operatorname{colim} D = A$ となり、同型 $\alpha : LA \cong A$ が得られます。
 
-任意の $L$-代数 $(Y, \beta)$ に対しては、$f_0 = \,! : 0 \to Y$、$f_{n+1} = \beta \circ L f_n$ とおくと、$D$ からの余錐になります。余極限の普遍性から $f : A \to Y$ が一つに決まります。これが $L$-代数の射であることと一意性も、同じく普遍性から従います。
+任意の $L$代数 $(Y, \beta)$ に対しては、$f_0 = \,! : 0 \to Y$、$f_{n+1} = \beta \circ L f_n$ とおくと、$D$ からの余錐になります。余極限の普遍性から $f : A \to Y$ が一つに決まります。これが $L$代数の射であることと一意性も、同じく普遍性から従います。
 
 多項式関手 $LX = \mathbb{Z} + X \times X$ は $\omega$-余極限を保つので、この定理が使えます。$L^n 0$ は深さ $n$ 未満の構文木の全体（リテラルだけの木を深さ 0 と数えます）で、その和集合が有限の深さの構文木全体、つまり `Expr` です。
 
@@ -174,7 +146,7 @@ $$
 
 となります。左の入射 $X \to FX$ がモナドの単位 $\eta$ で、Haskell の `Pure` です。右の入射 $T(FX) \to FX$ が `Roll` です。
 
-モナドの積 $\mu : F(FX) \to FX$ は、始代数の普遍性から得られます。$FX$ は $[\mathrm{id}, \mathrm{roll}] : FX + T(FX) \to FX$ によって $H_{FX}$-代数になるので、始代数 $F(FX)$ からそこへの唯一の射を $\mu$ とします。プログラムで言えば、葉に置かれた木を差し込んで平らにする操作（代入）です。
+モナドの積 $\mu : F(FX) \to FX$ は、始代数の普遍性から得られます。$FX$ は $[\mathrm{id}, \mathrm{roll}] : FX + T(FX) \to FX$ によって $H_{FX}$代数になるので、始代数 $F(FX)$ からそこへの唯一の射を $\mu$ とします。プログラムで言えば、葉に置かれた木を差し込んで平らにする操作（代入）です。
 
 例題の $L$ について、Lean で具体的に書くとこうなります。`var` が葉（変数）です。
 
@@ -254,7 +226,7 @@ def TFc.literal (n : Int) : TFc := ⟨Church.literal n, .literal n⟩
 def TFc.add (c d : TFc) : TFc := ⟨Church.add c.1 d.1, .add c.2 d.2⟩
 ```
 
-任意の $L$-代数 $(Y, \beta)$ に対して、`c` に `Y` と `β` を渡す写像 $h_\beta$ は、演算を保ちます。
+任意の $L$代数 $(Y, \beta)$ に対して、`c` に `Y` と `β` を渡す写像 $h_\beta$ は、演算を保ちます。
 
 ```lean
 def TFc.hom {Y : Type} (β : ExprAlg Y) (c : TFc) : Y := c.1 Y β
