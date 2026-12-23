@@ -12,18 +12,17 @@ publication_name: "nextbeat"
 友人から副作用をドメインから分離する方法としてTagless Finalを勧められました。Tagless Final はDSLの書き方の一つですが、やたらカッコいい名前をしています。Tagless Finalがどのような手法でなぜ有益なのか調べると同時に、その名前の由来について雑にAIに聞いてみたところ、興味深い返答をしてきました。
 
 > 2. なぜ「Final（ファイナル）」なのか？
-
 >プログラミング言語の解釈（エンコーディング）の設計手法には、大きく分けてInitial（初期）とFinal（最終）の2つがあります。
 >• Initial（初期エンコーディング）:
 >代数的なデータ型（ケースクラスや列挙型など）を使って、最初に「データ構造（構文木）」そのものを構築します。その後に、それを解釈する関数（インタプリタ）を別で実装します。
 >• Final（最終エンコーディング）:
 >データ構造を先に作らず、関数（代数）のインターフェース（インターフェースや型クラス）を先に定義します。値はそのインターフェースの「評価結果そのも>の」として表現されます。圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
 
-圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。
+圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。では、Tagless Final は数学的に何なのか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）で、著者の一人の Oleg Kiselyov 氏が自身のサイトで解説を公開しています。そこには、Final 側は Initial 側と同じ始代数を別の形で表したものだ、と書かれていました。
 
-では、Tagless Final は数学的には何なのか。原典には、Final 側は Initial 側と同じ始代数を別の形で表したものだ、と書かれていました。この記事では、そのうち Initial 側の自由モナドが実際に始代数になっていることを、自分で確かめます。
+> both final and initial representations are initial algebras, and hence isomorphic.
 
-前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。数学的な主張は、Lean 4（v4.26.0）のコードでも書いて、意味をつかめるようにしています。記事中のコードはすべて型検査を通していて、証明を補強するものです。
+本記事では、Tagless Final について簡単に説明した上で、Initial 側の自由モナドが実際に始代数（initial algebra）になっていることを確かめます。前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。数学的な主張は、Lean 4（v4.26.0）のコードでも書いて、意味をつかめるようにしています。記事中のコードはすべて型検査を通していて、証明を補強するものです。
 
 # Tagless Final とは
 
@@ -233,11 +232,79 @@ def Church : Type 1 := (Y : Type) → ExprAlg Y → Y
 
 > Thus, for ordinary algebraic data types, the tagless-final representation is a form of the Boehm-Berarducci encoding
 
-## 原典の答え
+## Final 側も始代数になる
 
-Kiselyov 氏のサイトには、一階の言語について次の一文があります。
+Kiselyov 氏のサイトの解説（Algebras）では、Final の値のうち、演算から帰納的に作られるものだけを集めた集合を考え、それが始代数になることを論じています。例題の言語 $L$ で、同じことを確かめます。
 
-> both final and initial representations are initial algebras, and hence isomorphic.
+まず、`Church` の上に演算を定義し、それで閉じた最小の部分集合を `TFc` とします。
+
+```lean
+def Church.literal (n : Int) : Church := fun _ β => β.literal n
+def Church.add (c d : Church) : Church := fun Y β => β.add (c Y β) (d Y β)
+
+-- TFc：literal と add で閉じた最小の部分集合（nothing else is in TFc）
+inductive InTFc : Church → Prop
+  | literal (n : Int) : InTFc (Church.literal n)
+  | add {c d : Church} : InTFc c → InTFc d → InTFc (Church.add c d)
+
+def TFc : Type 1 := { c : Church // InTFc c }
+
+-- 1. TFc は literal と add で閉じている（L-代数の演算）
+def TFc.literal (n : Int) : TFc := ⟨Church.literal n, .literal n⟩
+def TFc.add (c d : TFc) : TFc := ⟨Church.add c.1 d.1, .add c.2 d.2⟩
+```
+
+任意の $L$-代数 $(Y, \beta)$ に対して、`c` に `Y` と `β` を渡す写像 $h_\beta$ は、演算を保ちます。
+
+```lean
+def TFc.hom {Y : Type} (β : ExprAlg Y) (c : TFc) : Y := c.1 Y β
+
+theorem hom_literal {Y : Type} (β : ExprAlg Y) (n : Int) :
+    TFc.hom β (TFc.literal n) = β.literal n := by
+  rfl
+
+theorem hom_add {Y : Type} (β : ExprAlg Y) (c d : TFc) :
+    TFc.hom β (TFc.add c d) = β.add (TFc.hom β c) (TFc.hom β d) := by
+  rfl
+```
+
+演算を保つ写像 `TFc → Y` は、$h_\beta$ ただ一つです。`TFc` の値が帰納的に作られていることを使って、帰納法で示します。
+
+```lean
+theorem hom_unique {Y : Type} (β : ExprAlg Y) (g : TFc → Y)
+    (gl : ∀ n, g (TFc.literal n) = β.literal n)
+    (ga : ∀ c d, g (TFc.add c d) = β.add (g c) (g d)) :
+    ∀ c, g c = TFc.hom β c := by
+  intro ⟨c, hc⟩
+  induction hc with
+  | literal n => exact gl n
+  | add hc hd ihc ihd => exact (ga ⟨_, hc⟩ ⟨_, hd⟩).trans (by rw [ihc, ihd]; rfl)
+```
+
+したがって `TFc` は始代数です。3章で見たとおり `Expr` も始代数なので、両者は同型になります。実際に、往復すると元に戻ります。
+
+```lean
+def toTFc : Expr → TFc
+  | .literal n => TFc.literal n
+  | .add a b => TFc.add (toTFc a) (toTFc b)
+
+def fromTFc (c : TFc) : Expr := TFc.hom ⟨.literal, .add⟩ c
+
+theorem from_to (e : Expr) : fromTFc (toTFc e) = e := by
+  induction e with
+  | literal n => rfl
+  | add a b iha ihb => exact (congrArg (Expr.add · _) iha).trans (congrArg _ ihb)
+
+theorem to_from (c : TFc) : toTFc (fromTFc c) = c := by
+  obtain ⟨c, hc⟩ := c
+  induction hc with
+  | literal n => rfl
+  | add hc hd ihc ihd =>
+    show TFc.add (toTFc (fromTFc ⟨_, hc⟩)) (toTFc (fromTFc ⟨_, hd⟩)) = _
+    rw [ihc, ihd]; rfl
+```
+
+ここでの Final の値は、帰納的に作られたものに限っています。`Church` 型のすべての値がこの範囲に入るかどうかは、この証明では扱っていません。
 
 # おわりに
 
@@ -252,5 +319,6 @@ AI の答えは、最初は誤りで、訂正後も著者の発言を作って�
 - J. Carette, O. Kiselyov, C. Shan, "Finally Tagless, Partially Evaluated: Tagless Staged Interpreters for Simpler Typed Languages", *Journal of Functional Programming* 19(5):509–543, 2009.
 - O. Kiselyov, "Typed Tagless Final Interpreters", https://okmij.org/ftp/tagless-final/index.html
 - O. Kiselyov, "Boehm-Berarducci encoding", https://okmij.org/ftp/tagless-final/course/Boehm-Berarducci.html
+- O. Kiselyov, "Algebras", https://okmij.org/ftp/tagless-final/Algebra.html
 - C. Böhm, A. Berarducci, "Automatic Synthesis of Typed Lambda-Programs on Term Algebras", *Theoretical Computer Science* 39:135–154, 1985.
 - J. Adámek, "Free algebras and automata realizations in the language of categories", *Commentationes Mathematicae Universitatis Carolinae* 15(4), 1974.
