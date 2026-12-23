@@ -22,7 +22,7 @@ publication_name: "nextbeat"
 
 > both final and initial representations are initial algebras, and hence isomorphic.
 
-本記事では、Tagless Final について簡単に説明した上で、Initial 側の自由モナドが実際に始代数（initial algebra）になっていることを確かめます。前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。数学的な主張は、Lean 4（v4.26.0）のコードでも書いて、意味をつかめるようにしています。記事中のコードはすべて型検査を通していて、証明を補強するものです。
+本記事では、Tagless Final について簡単に説明した上で、{{内容を確定してから、文言をおく}}を確かめます。前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。数学的な主張は、Lean 4 のコードで書いています。
 
 # Tagless Final とは
 
@@ -86,17 +86,44 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 
 ## 補足：Tagless の意味
 
-名前の前半の Tagless にも触れておきます。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値と関数を持つ言語を Initial で書こうとすると、事情が変わります。構文木を一つのデータ型にまとめると、評価結果も「整数か、真偽値か、関数か」の印（タグ）を付けた値で返すしかありません。足し算のたびに、実行時にタグを確かめることになります。
+ちなみに Tagless というのは、型の印（タグ）がいらないという意味です。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値と関数を持つ言語を Initial で書こうとすると、事情が変わります。構文木を一つのデータ型にまとめると、評価結果も「整数か、真偽値か、関数か」の印（タグ）を付けた値で返すしかありません。
 
-原論文はこの問題を扱っていて、要旨にこうあります。
+```lean
+inductive ExprWithBool where
+  | intLiteral : Int → ExprWithBool
+  | boolLiteral : Bool → ExprWithBool
+  | add : ExprWithBool → ExprWithBool → ExprWithBool
+  | ifThenElse : ExprWithBool → ExprWithBool → ExprWithBool → ExprWithBool
 
-> We have built the first family of tagless interpretations for a higher-order typed object language in a typed metalanguage (Haskell or ML) that require no dependent types, generalized algebraic data types, or postprocessing to eliminate tags.
+-- 評価結果は「整数」か「真偽値」かのタグ付きの値
+inductive Value where
+  | int : Int → Value
+  | bool : Bool → Value
+  deriving Repr
 
-Final の方法なら、解釈の型を `Y : Type → Type` に広げて、整数の式は `Y Int`、真偽値の式は `Y Bool` のように、対象言語の型をそのまま解釈の型に反映できます。そのためタグを持ち出さずに済みます。これが Tagless の意味です。この記事で追うのは、名前の後半の Final のほうです。
+-- タグが合わなければ none
+def evalTagged : ExprWithBool → Option Value
+  | .intLiteral n => some (.int n)
+  | .boolLiteral b => some (.bool b)
+  | .add a b => do
+    match ← evalTagged a, ← evalTagged b with
+    | .int x, .int y => some (.int (x + y))
+    | _, _ => none
+  | .ifThenElse c t e => do
+    match ← evalTagged c with
+    | .bool true => evalTagged t
+    | .bool false => evalTagged e
+    | _ => none
+
+#eval evalTagged (.add (.intLiteral 1) (.intLiteral 2))   -- some (Value.int 3)
+#eval evalTagged (.add (.intLiteral 1) (.boolLiteral true)) -- none
+```
+
+Final の方法なら、解釈の型を `Y : Type → Type` に広げて、整数の式は `Y Int`、真偽値の式は `Y Bool` のように、対象言語の型をそのまま解釈の型に反映できます。そのためタグを持ち出さずに済みます。
 
 # 構文木は始代数
 
-高階の言語は扱いが重くなるので、以降は一階の例題の言語に絞ります。
+Initial な方法である構文木が始代数であることをまず確かめましょう。
 
 ## F代数と始代数
 
@@ -108,13 +135,11 @@ $$
 LX = \mathbb{Z} + X \times X
 $$
 
-とします。余積の普遍性から、射 $LY \to Y$ は「$\mathbb{Z} \to Y$ と $Y \times Y \to Y$ の組」と同じです。後者をカリー化すれば `Y → Y → Y` なので、Lean の `ExprAlg Y` は $L$代数そのものです。そして `Expr` は $L$ の始代数で、任意の $L$代数への唯一の射が `fold` です（次の節の Adámek の定理で裏付けます）。
+とします。余積の普遍性から、射 $LY \to Y$ は「$\mathbb{Z} \to Y$ と $Y \times Y \to Y$ の組」と同じです。後者をカリー化すれば `Y → Y → Y` なので、Lean の `ExprAlg Y` は $L$代数そのものです。そして `Expr` は $L$ の始代数で、任意の $L$代数への唯一の射が `fold` です。
 
 ## 始代数の存在と Adámek の定理
 
-始代数はいつでも存在するわけではありません。なお、始代数 $(A, \alpha)$ の構造射 $\alpha$ は同型になります（Lambek の補題）。
-
-始代数が存在するための十分条件の一つに、Adámek の定理があります。ここで $\omega$-余極限とは、$X_0 \to X_1 \to X_2 \to \cdots$ という可算の鎖の余極限のことです。
+始代数はいつでも存在するわけではありません。始代数が存在するための十分条件の一つに、Adámek の定理があります。
 
 :::message
 **Adámek の定理**　圏 $\mathcal{C}$ が始対象 $0$ と $\omega$-余極限を持ち、関手 $L$ が $\omega$-余極限を保つとする。このとき、鎖
@@ -124,13 +149,15 @@ D : 0 \xrightarrow{\;!\;} L0 \xrightarrow{\;L!\;} L^2 0 \xrightarrow{\;L^2 !\;} 
 $$
 
 の余極限 $A = \operatorname{colim} D$ は $L$ の始代数になる。
+
+ここで $\omega$-余極限とは、$X_0 \to X_1 \to X_2 \to \cdots$ という可算の鎖の余極限のことである。
 :::
 
-証明の流れを書いておきます。ここは AI に問い返しながら、自分で組み立て直しました。
-
+:::details 証明
 $L$ は $\omega$-余極限を保つので、$LA \cong \operatorname{colim} LD$ です。$LD$ は $L0 \to L^2 0 \to \cdots$ で、これは $D$ から先頭の $0$ を除いたものです。先頭の1項を除いても余極限は変わらないので、$\operatorname{colim} LD \cong \operatorname{colim} D = A$ となり、同型 $\alpha : LA \cong A$ が得られます。
 
 任意の $L$代数 $(Y, \beta)$ に対しては、$f_0 = \,! : 0 \to Y$、$f_{n+1} = \beta \circ L f_n$ とおくと、$D$ からの余錐になります。余極限の普遍性から $f : A \to Y$ が一つに決まります。これが $L$代数の射であることと一意性も、同じく普遍性から従います。
+:::
 
 多項式関手 $LX = \mathbb{Z} + X \times X$ は $\omega$-余極限を保つので、この定理が使えます。$L^n 0$ は深さ $n$ 未満の構文木の全体（リテラルだけの木を深さ 0 と数えます）で、その和集合が有限の深さの構文木全体、つまり `Expr` です。
 
@@ -138,7 +165,7 @@ $L$ は $\omega$-余極限を保つので、$LA \cong \operatorname{colim} LD$ �
 
 Scala や Haskell では、Tagless Final はよく Free モナドと比べられます。Free モナドは構文木を作る Initial 側の代表で、これも始代数として作れます。
 
-関手 $T$ と対象 $X$ に対し、関手 $H_X(Y) = X + TY$ を考えます。$T$ が $\omega$-余極限を保てば $H_X$ も保つので、Adámek の定理から始代数が存在します。それを $FX$ と書くと、Lambek の補題から
+関手 $T$ と対象 $X$ に対し、関手 $H_X(Y) = X + TY$ を考えます。$T$ が $\omega$-余極限を保てば $H_X$ も保つので、Adámek の定理から始代数が存在します。それを $FX$ と書くと、Adámek の定理の証明で見たとおり、構造射は同型なので
 
 $$
 FX \cong X + T(FX)
@@ -206,77 +233,82 @@ def Church : Type 1 := (Y : Type) → ExprAlg Y → Y
 
 ## Final 側も始代数になる
 
-Kiselyov 氏のサイトの解説（Algebras）では、Final の値のうち、演算から帰納的に作られるものだけを集めた集合を考え、それが始代数になることを論じています。例題の言語 $L$ で、同じことを確かめます。
-
-まず、`Church` の上に演算を定義し、それで閉じた最小の部分集合を `TFc` とします。
+`Church` の上に、`literal` と `add` を定義します。
 
 ```lean
 def Church.literal (n : Int) : Church := fun _ β => β.literal n
 def Church.add (c d : Church) : Church := fun Y β => β.add (c Y β) (d Y β)
-
--- literal と add で閉じた最小の部分集合
-inductive InTFc : Church → Prop
-  | literal (n : Int) : InTFc (Church.literal n)
-  | add {c d : Church} : InTFc c → InTFc d → InTFc (Church.add c d)
-
-def TFc : Type 1 := { c : Church // InTFc c }
-
--- TFc の演算
-def TFc.literal (n : Int) : TFc := ⟨Church.literal n, .literal n⟩
-def TFc.add (c d : TFc) : TFc := ⟨Church.add c.1 d.1, .add c.2 d.2⟩
 ```
 
-任意の $L$代数 $(Y, \beta)$ に対して、`c` に `Y` と `β` を渡す写像 $h_\beta$ は、演算を保ちます。
+`Church` の値のうち、次の条件を満たすものに絞ります。どんな $L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ に対しても、$h(c_Y(\beta)) = c_Z(\gamma)$ が成り立つことです。この条件を自然性と呼び、自然性を満たす値の集まりを `NChurch` とします。
 
 ```lean
-def TFc.hom {Y : Type} (β : ExprAlg Y) (c : TFc) : Y := c.1 Y β
+def IsNatural (c : Church) : Prop :=
+  ∀ {Y Z : Type} (β : ExprAlg Y) (γ : ExprAlg Z) (h : Y → Z),
+    (∀ n, h (β.literal n) = γ.literal n) →
+    (∀ a b, h (β.add a b) = γ.add (h a) (h b)) →
+    h (c Y β) = c Z γ
 
-theorem hom_literal {Y : Type} (β : ExprAlg Y) (n : Int) :
-    TFc.hom β (TFc.literal n) = β.literal n := by
-  rfl
-
-theorem hom_add {Y : Type} (β : ExprAlg Y) (c d : TFc) :
-    TFc.hom β (TFc.add c d) = β.add (TFc.hom β c) (TFc.hom β d) := by
-  rfl
+def NChurch : Type 1 := { c : Church // IsNatural c }
 ```
 
-演算を保つ写像 `TFc → Y` は、$h_\beta$ ただ一つです。`TFc` の値が帰納的に作られていることを使って、帰納法で示します。
+`literal` と `add` は自然性を保つので、`NChurch` も $L$代数になります。
 
 ```lean
-theorem hom_unique {Y : Type} (β : ExprAlg Y) (g : TFc → Y)
-    (gl : ∀ n, g (TFc.literal n) = β.literal n)
-    (ga : ∀ c d, g (TFc.add c d) = β.add (g c) (g d)) :
-    ∀ c, g c = TFc.hom β c := by
-  intro ⟨c, hc⟩
-  induction hc with
-  | literal n => exact gl n
-  | add hc hd ihc ihd => exact (ga ⟨_, hc⟩ ⟨_, hd⟩).trans (by rw [ihc, ihd]; rfl)
+def NChurch.literal (n : Int) : NChurch :=
+  ⟨Church.literal n, fun _ _ _ hl _ => hl n⟩
+
+def NChurch.add (c d : NChurch) : NChurch :=
+  ⟨Church.add c.1 d.1, fun β γ h hl ha => by
+    show h (β.add _ _) = γ.add _ _
+    rw [ha, c.2 β γ h hl ha, d.2 β γ h hl ha]⟩
 ```
 
-したがって `TFc` は始代数です。前章で見たとおり `Expr` も始代数なので、両者は同型です。同型を与える写像を書くと、往復して元に戻ることが確かめられます。
+`Expr` と `NChurch` の間に、写像を作ります。`toN` は、`Expr` の式を「代数を受け取ったら `fold` する関数」に変えます。`fold` は $L$代数の射と可換なので（`fold_hom`）、`toN e` は自然性を満たします。逆向きの `fromN` は、構文木を作る代数を渡して `Expr` に戻します。
 
 ```lean
-def toTFc : Expr → TFc
-  | .literal n => TFc.literal n
-  | .add a b => TFc.add (toTFc a) (toTFc b)
+def exprAlg : ExprAlg Expr := ⟨.literal, .add⟩
 
-def fromTFc (c : TFc) : Expr := TFc.hom ⟨.literal, .add⟩ c
+theorem fold_hom {Y Z : Type} (β : ExprAlg Y) (γ : ExprAlg Z) (h : Y → Z)
+    (hl : ∀ n, h (β.literal n) = γ.literal n)
+    (ha : ∀ a b, h (β.add a b) = γ.add (h a) (h b)) (e : Expr) :
+    h (fold β e) = fold γ e := by
+  induction e with
+  | literal n => exact hl n
+  | add a b iha ihb => simp [fold, ha, iha, ihb]
 
-theorem from_to (e : Expr) : fromTFc (toTFc e) = e := by
+def toN (e : Expr) : NChurch :=
+  ⟨fun _ β => fold β e, fun β γ h hl ha => fold_hom β γ h hl ha e⟩
+
+def fromN (c : NChurch) : Expr := c.1 Expr exprAlg
+```
+
+`toN` は演算を保ちます。
+
+```lean
+theorem toN_literal (n : Int) : toN (.literal n) = NChurch.literal n := rfl
+
+theorem toN_add (a b : Expr) : toN (.add a b) = NChurch.add (toN a) (toN b) := rfl
+```
+
+行って戻ると、元に戻ります。`fromN_toN` は `Expr` についての帰納法で示します。`toN_fromN` は、`c` の自然性を射 `fold β` に使うだけです。
+
+```lean
+theorem fromN_toN (e : Expr) : fromN (toN e) = e := by
   induction e with
   | literal n => rfl
-  | add a b iha ihb => exact (congrArg (Expr.add · _) iha).trans (congrArg _ ihb)
+  | add a b iha ihb => rw [toN_add]; exact (congrArg (Expr.add · _) iha).trans (congrArg _ ihb)
 
-theorem to_from (c : TFc) : toTFc (fromTFc c) = c := by
+theorem toN_fromN (c : NChurch) : toN (fromN c) = c := by
   obtain ⟨c, hc⟩ := c
-  induction hc with
-  | literal n => rfl
-  | add hc hd ihc ihd =>
-    show TFc.add (toTFc (fromTFc ⟨_, hc⟩)) (toTFc (fromTFc ⟨_, hd⟩)) = _
-    rw [ihc, ihd]; rfl
+  apply Subtype.ext
+  funext Y β
+  exact hc exprAlg β (fold β) (fun _ => rfl) (fun _ _ => rfl)
 ```
 
-ここでの Final の値は、帰納的に作られたものに限っています。`Church` 型のすべての値がこの範囲に入るかどうかは、この証明では扱っていません。
+したがって `NChurch` は $L$代数として `Expr` と同型で、前章で見たとおり `Expr` は始代数なので、`NChurch` も始代数です。
+
+`fold_hom` と `toN_fromN` を合わせると、`Church` の値が `Expr` のどれかの式に対応することと、自然性を満たすことは同値です。自然性は、`Expr` の式に対応する値をちょうど特徴づける条件になっています。
 
 # おわりに
 
@@ -291,6 +323,5 @@ AI の答えは、最初は誤りで、訂正後も著者の発言を作って�
 - J. Carette, O. Kiselyov, C. Shan, "Finally Tagless, Partially Evaluated: Tagless Staged Interpreters for Simpler Typed Languages", *Journal of Functional Programming* 19(5):509–543, 2009.
 - O. Kiselyov, "Typed Tagless Final Interpreters", https://okmij.org/ftp/tagless-final/index.html
 - O. Kiselyov, "Boehm-Berarducci encoding", https://okmij.org/ftp/tagless-final/course/Boehm-Berarducci.html
-- O. Kiselyov, "Algebras", https://okmij.org/ftp/tagless-final/Algebra.html
 - C. Böhm, A. Berarducci, "Automatic Synthesis of Typed Lambda-Programs on Term Algebras", *Theoretical Computer Science* 39:135–154, 1985.
 - J. Adámek, "Free algebras and automata realizations in the language of categories", *Commentationes Mathematicae Universitatis Carolinae* 15(4), 1974.
