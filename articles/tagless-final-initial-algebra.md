@@ -9,17 +9,21 @@ publication_name: "nextbeat"
 
 # はじめに
 
-友人から「Tagless Final はいいぞ」と勧められました。Tagless Final は、DSL（小さな言語）の書き方の一つで、構文木をデータとして作る「Initial」なやり方と対比されます。
+友人から副作用をドメインから分離する方法としてTagless Finalを勧められました。Tagless Final はDSLの書き方の一つですが、やたらカッコいい名前をしています。Tagless Finalがどのような手法でなぜ有益なのか調べると同時に、その名前の由来について雑にAIに聞いてみたところ、興味深い返答をしてきました。
 
-Initial と Final が並んでいれば、大学院まで圏論を学んできた身としては、始対象（initial object）と終対象（terminal object。final object とも呼ばれます）を連想します。構文木は始代数なので、その双対の終余代数（final coalgebra）のことかもしれません。気になったので、Google 検索の AI モードに「Tagless Final はなぜそう呼ばれている？」と聞いてみました（2026年11月頃）。その答えの一部です。
+> 2. なぜ「Final（ファイナル）」なのか？
 
-> 圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
+>プログラミング言語の解釈（エンコーディング）の設計手法には、大きく分けてInitial（初期）とFinal（最終）の2つがあります。
+>• Initial（初期エンコーディング）:
+>代数的なデータ型（ケースクラスや列挙型など）を使って、最初に「データ構造（構文木）」そのものを構築します。その後に、それを解釈する関数（インタプリタ）を別で実装します。
+>• Final（最終エンコーディング）:
+>データ構造を先に作らず、関数（代数）のインターフェース（インターフェースや型クラス）を先に定義します。値はそのインターフェースの「評価結果そのも>の」として表現されます。圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
 
-ところが問い直すと、AI は前言を翻しました。その訂正にも出典はありません。
+圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。
 
-そこで、Tagless Final の「Final」は圏論の Final（終対象・終余代数）なのか、違うなら数学的には何なのかを、原典を読んだうえで Lean 4 で証明を書いて確かめることにしました。確かめた結果、少なくとも一階の言語（通常の代数的データ型）では、Tagless Final も Initial と同じ始代数を別の形で表したものでした。
+では、Tagless Final は数学的には何なのか。原典には、Final 側は Initial 側と同じ始代数を別の形で表したものだ、と書かれていました。この記事では、そのうち Initial 側の自由モナドが実際に始代数になっていることを、自分で確かめます。
 
-前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。コードは Lean 4（v4.26.0）で書きました。エラーを見せるための1か所を除き、記事中のコードはすべて型検査を通しています。
+前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。数学的な主張は、Lean 4（v4.26.0）のコードでも書いて、意味をつかめるようにしています。記事中のコードはすべて型検査を通していて、証明を補強するものです。
 
 # Tagless Final とは
 
@@ -117,17 +121,11 @@ Final のやり方なら、解釈の型を `Y : Type → Type` に広げて、�
 
 Initial と対になっている、という点では AI の2回目の答えは外れていません。ただ、著者の発言として引いた「対義語として、ふさわしいからFinalと呼ぶことにした」という文は、原典のどこにも見当たりませんでした。「ユーモア」という話もありません。訂正後の答えは、もっともらしい引用を作って著者の言葉にしていたことになります。
 
-論文が由来の「ヒント」を与えているとありますが、それが何を指すのかは書かれていません。まず考えられるのはタイトルの "Finally" です。もう一つは、要旨のこの一文かもしれません。
-
-> we represent object terms not in an initial algebra but using the coalgebraic structure of the lambda-calculus.
-
-「始代数（initial algebra）ではなく」とあるので、Initial との対比が名前の背景にあるのでしょう。「coalgebraic」という語からは終余代数を連想します。AI の最初の答えも、このあたりから出てきたのかもしれません。
-
-ちなみに Tagless についても、AI は最初「型安全のため」と説明し、一階の言語なら型ごとにデータ型を分ければ済むと指摘すると撤回しました。前の章で見たとおり高階の言語では分けられないので、最初の説明は半分当たっていたことになります。
+ちなみに Tagless についても、AI は最初「型安全のため」と説明し、一階の言語なら型ごとにデータ型を分ければ済むと指摘すると撤回しました。
 
 # 構文木は始代数
 
-名前の由来は分かりました。残るのは、Final の表現が数学的に Final なのかどうかです。高階の言語は扱いが重くなるので、以降は一階の例題の言語に絞って確かめます。
+名前の由来は分かりました。ここからは数学の話です。高階の言語は扱いが重くなるので、以降は一階の例題の言語に絞ります。
 
 ## F-代数と始代数
 
@@ -143,21 +141,7 @@ $$
 
 ## 始代数の存在と Adámek の定理
 
-始代数はいつでも存在するわけではありません。たとえば冪集合関手 $\mathcal{P}$ には始代数がありません。始代数 $(A, \alpha)$ の構造射 $\alpha$ は同型になる（Lambek の補題）ので、もし存在すれば $\mathcal{P}A \cong A$ となり、Cantor の定理に反します。
-
-Lean で、任意の型構成子 `f` について「自由モナド」を定義しようとすると、拒否されます。
-
-```lean
-inductive Free (f : Type → Type) (a : Type) where
-  | pure : a → Free f a
-  | roll : f (Free f a) → Free f a
--- error: (kernel) arg #3 of 'Free.roll' contains a non valid occurrence
---        of the datatypes being declared
-```
-
-Lean は、定義しようとしている型が引数の「正の位置」にしか現れないこと（strict positivity）を構文的に検査します。`f` は型変数で中身が分からないので、この検査を通せません。もし許すと、`f := fun Y => Y → Prop` とおけます。すると `roll : (Free f a → Prop) → Free f a` が単射になり、Cantor の対角線論法から矛盾する型が作れてしまいます。
-
-Haskell では `data Free f a = Pure a | Roll (f (Free f a))` が普通に書けますね。Haskell はこの検査をしませんし、その型は集合ではなく、停止しない計算も値に含む意味論で解釈されます。
+始代数はいつでも存在するわけではありません。なお、始代数 $(A, \alpha)$ の構造射 $\alpha$ は同型になります（Lambek の補題）。
 
 始代数が存在するための十分条件の一つに、Adámek の定理があります。ここで $\omega$-余極限とは、$X_0 \to X_1 \to X_2 \to \cdots$ という可算の鎖の余極限のことです。
 
@@ -235,7 +219,7 @@ theorem of_to (t : Term Empty) : ofExpr (toExpr t) = t := by
 
 Initial 側は名前のとおり始代数でした。Free モナドも、変数ごとに始代数をとったものです。
 
-# Final 側も始代数だった
+# Final 側について
 
 ## Böhm-Berarducci エンコーディング
 
@@ -249,89 +233,17 @@ def Church : Type 1 := (Y : Type) → ExprAlg Y → Y
 
 > Thus, for ordinary algebraic data types, the tagless-final representation is a form of the Boehm-Berarducci encoding
 
-Lean で書くと、`Church` は `Type` ではなく `Type 1` に入ります。`Type` 全体を量化しているからです。System F（や `RankNTypes` を使った Haskell）は非可述的（impredicative）なので同じ型が `Expr` と同じ宇宙に収まりますが、可述的な Lean の `Type` ではそうなりません。
-
-## 構文木と関数を行き来する
-
-構文木から関数へは `fold` を部分適用すれば移れます。関数から構文木へは、構文木自身のコンストラクタを解釈として渡せば移れます。
-
-```lean
-def toChurch (e : Expr) : Church := fun _ alg => fold alg e
-def fromChurch (c : Church) : Expr := c Expr ⟨.literal, .add⟩
-```
-
-構文木を関数にして、また構文木に戻すと元に戻ることは、帰納法で証明できます。
-
-```lean
-theorem fold_ctor (e : Expr) : fold ⟨.literal, .add⟩ e = e := by
-  induction e with
-  | literal n => rfl
-  | add a b iha ihb => simp [fold, iha, ihb]
-
-theorem from_to (e : Expr) : fromChurch (toChurch e) = e := fold_ctor e
-```
-
-逆に、関数を構文木にしてまた関数に戻す向きは、このままでは証明できません。`Church` の値 `c` が、渡された `Y` によって振る舞いを変えないこと、つまり **パラメトリシティ** が必要になるからです。これを仮定として渡すと証明が通ります。
-
-```lean
-def IsHom {Y Z : Type} (β : ExprAlg Y) (γ : ExprAlg Z) (h : Y → Z) : Prop :=
-  (∀ n, h (β.literal n) = γ.literal n) ∧ (∀ a b, h (β.add a b) = γ.add (h a) (h b))
-
-theorem to_from (c : Church)
-    (param : ∀ (Y Z : Type) (β : ExprAlg Y) (γ : ExprAlg Z) (h : Y → Z),
-      IsHom β γ h → h (c Y β) = c Z γ) :
-    toChurch (fromChurch c) = c := by
-  funext Y β
-  apply param Expr Y ⟨.literal, .add⟩ β (fold β)
-  exact ⟨fun _ => rfl, fun _ _ => rfl⟩
-```
-
-仮定 `param` は「代数の射 `h` と可換である」という条件です。System F で定義できる項は関係的パラメトリシティ（Reynolds）を満たし、関係として関数 `h` のグラフをとるとこの条件が出てきます（Wadler の自由定理）。一方、Lean の中ではパラメトリシティは証明できません。さらに古典論理の公理を使うと、`Y` が何かで場合分けする `Church` の値（反例）まで書けてしまいます。仮定として外に出したのはそのためです。
-
-## 極限で見る
-
-この「代数の射と可換な族」を圏論の言葉で書き直してみます。
-
-忘却関手 $U : \mathbf{Alg}(L) \to \mathbf{Set}$ を考えます。$U$ の極限 $\lim U$ の元とは、各 $L$-代数 $(Y, \beta)$ に元 $x_{(Y,\beta)} \in Y$ を一つずつ選んだ族のことです。ただし、任意の代数の射 $h : (Y, \beta) \to (Z, \gamma)$ について $h(x_{(Y,\beta)}) = x_{(Z,\gamma)}$ を満たすものに限ります。パラメトリシティを満たす `Church` の値は、まさにこの族です。
-
-:::message
-**命題**　$(A, \alpha)$ が始代数なら、$\lim U \cong A$（$L$-代数として）。
-:::
-
-**証明**　$a \in A$ に対し、$x_{(Y,\beta)} = \mathrm{fold}_\beta(a)$ とおきます。代数の射 $h$ に対して、$h \circ \mathrm{fold}_\beta$ と $\mathrm{fold}_\gamma$ はどちらも始代数からの射なので一致します。よってこれは族の条件を満たします。逆に族 $x$ に対しては、始代数自身での値 $x_{(A,\alpha)} \in A$ をとります。
-
-- $a$ から族を作って戻すと $\mathrm{fold}_\alpha(a)$ です。$\mathrm{fold}_\alpha = \mathrm{id}$ なので $a$ に戻ります。
-- 族 $x$ から $x_{(A,\alpha)}$ をとって族を作り直すと、$\mathrm{fold}_\beta(x_{(A,\alpha)})$ です。$\mathrm{fold}_\beta$ は代数の射なので、族の条件から $x_{(Y,\beta)}$ に等しくなります。
-
-最後に、$\lim U$ には成分ごとの演算（$\mathrm{literal}$ は各成分で $\beta$ の $\mathrm{literal}$、$\mathrm{add}$ は各成分で $\beta$ の $\mathrm{add}$）で $L$-代数の構造が入ります。代数の射 $h$ は $h(\beta.\mathrm{add}(x, y)) = \gamma.\mathrm{add}(hx, hy)$ を満たすので、こうしてできた族もまた族の条件を満たします。$\mathrm{fold}_\beta$ が代数の射であることから、上の全単射はこの構造を保ちます。□
-
-Lean の `from_to` が前者、`to_from` が後者にあたります。後者で族の条件を使ったところで、Lean では仮定 `param` を使っています。
-
-一般に、添字の圏が始対象 $i$ を持てば、その上の関手 $G$ の極限は $G(i)$ に一致します。上の命題はその特別な場合です。$\mathbf{Alg}(L)$ は大きな圏なので、一般にはその上の極限が集合になる保証はありませんが、ここでは始対象があるおかげで $UA$ に一致します。
-
-同じことを米田の補題でも言えます。始対象 $A$ から出る射はただ一つなので、表現関手 $\mathrm{Hom}(A, -)$ は一点集合への定数関手です。したがって $\lim U = \mathrm{Nat}(\mathrm{Hom}(A, -), U)$ で、上の命題は（共変版の）米田の補題 $\mathrm{Nat}(\mathrm{Hom}(A, -), U) \cong UA$ の特別な場合とも読めます。
-
-## 終余代数との違い
-
-極限は錐の圏の終対象なので、その意味では $\lim U$ も「Final」です。ただ、それは錐の圏での話で、名前の由来とも終余代数とも関係ありません。
-
-終余代数とは集合の大きさで区別できます。$L$ の終余代数は、無限の深さも許す構文木の全体で、これは非可算集合です。一方、始代数（有限の木の全体）は可算なので、両者は同型になりません。なお、Haskell の意味論（CPO）では始代数と終余代数が一致してしまうので、この区別は $\mathbf{Set}$ で考えたときの話です。
-
 ## 原典の答え
 
-Kiselyov 氏のサイトにも、一階の言語について次の一文があります。
+Kiselyov 氏のサイトには、一階の言語について次の一文があります。
 
 > both final and initial representations are initial algebras, and hence isomorphic.
 
-自分で確かめた結果と一致しています。
-
-論文の要旨にあった「not in an initial algebra」は、高階の言語についての記述です。一階の言語に限れば、「始代数ではない」とされた表現も、始代数の別の表し方になっていました。
-
 # おわりに
 
-Tagless Final の「Final」は、圏論の終対象や終余代数を指して付けられた名前ではありませんでした。呼び名は論文の外で広まったもので、著者は「歴史的な偶然」と書いています。Initial と対になるラベルで、背景には論文タイトルの "Finally" や「始代数ではない表現」という対比があったようです。
+Tagless Final の「Final」は、圏論の終対象を指して付けられた名前ではありませんでした。呼び名は論文の外で広まったもので、著者は「歴史的な偶然」と書いています。Initial と対になるラベルです。
 
-数学的には、少なくとも一階の言語では、Initial も Final も同じ始代数の表し方でした。Initial は始代数（構文木）そのもので、Final はパラメトリシティを満たすものに限れば忘却関手の極限 $\lim U$ です。始代数があれば両者は $L$-代数として同型になります。Lean では、片道は帰納法で、もう片道はパラメトリシティを仮定して証明できました。無限の木を含む終余代数とは同型になりません。高階の言語でどうなるかは、今回は追えていません。
+数学的には、Initial 側の自由モナドは実際に始代数でした。Final 側も始代数と同型になることは、原典に書かれています。高階の言語でどうなるかは、今回は追えていません。
 
 AI の答えは、最初は誤りで、訂正後も著者の発言を作っていました。Tagless の説明では、正しかった内容を指摘に押されて引っ込めてもいます。とはいえ、問答の相手としては役に立ちました。Adámek の定理の証明や自由モナドの構成は、AI に問い返しながら思い出したものです。AI が肯定しても訂正しても、そのまま受け取らずに原典と証明で確かめる、というのが今回の教訓でした。
 
@@ -342,5 +254,3 @@ AI の答えは、最初は誤りで、訂正後も著者の発言を作って�
 - O. Kiselyov, "Boehm-Berarducci encoding", https://okmij.org/ftp/tagless-final/course/Boehm-Berarducci.html
 - C. Böhm, A. Berarducci, "Automatic Synthesis of Typed Lambda-Programs on Term Algebras", *Theoretical Computer Science* 39:135–154, 1985.
 - J. Adámek, "Free algebras and automata realizations in the language of categories", *Commentationes Mathematicae Universitatis Carolinae* 15(4), 1974.
-- J. C. Reynolds, "Types, Abstraction and Parametric Polymorphism", *Information Processing* 83, 1983.
-- P. Wadler, "Theorems for free!", *FPCA* 1989.
