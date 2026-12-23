@@ -242,14 +242,14 @@ Kiselyov 氏のサイトの解説（Algebras）では、Final の値のうち、
 def Church.literal (n : Int) : Church := fun _ β => β.literal n
 def Church.add (c d : Church) : Church := fun Y β => β.add (c Y β) (d Y β)
 
--- TFc：literal と add で閉じた最小の部分集合（nothing else is in TFc）
+-- literal と add で閉じた最小の部分集合
 inductive InTFc : Church → Prop
   | literal (n : Int) : InTFc (Church.literal n)
   | add {c d : Church} : InTFc c → InTFc d → InTFc (Church.add c d)
 
 def TFc : Type 1 := { c : Church // InTFc c }
 
--- 1. TFc は literal と add で閉じている（L-代数の演算）
+-- TFc の演算
 def TFc.literal (n : Int) : TFc := ⟨Church.literal n, .literal n⟩
 def TFc.add (c d : TFc) : TFc := ⟨Church.add c.1 d.1, .add c.2 d.2⟩
 ```
@@ -281,7 +281,7 @@ theorem hom_unique {Y : Type} (β : ExprAlg Y) (g : TFc → Y)
   | add hc hd ihc ihd => exact (ga ⟨_, hc⟩ ⟨_, hd⟩).trans (by rw [ihc, ihd]; rfl)
 ```
 
-したがって `TFc` は始代数です。3章で見たとおり `Expr` も始代数なので、両者は同型になります。実際に、往復すると元に戻ります。
+したがって `TFc` は始代数です。前章で見たとおり `Expr` も始代数なので、両者は同型です。同型を与える写像を書くと、往復して元に戻ることが確かめられます。
 
 ```lean
 def toTFc : Expr → TFc
