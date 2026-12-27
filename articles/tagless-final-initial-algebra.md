@@ -22,11 +22,11 @@ publication_name: "nextbeat"
 
 > We call this approach final (in contrast to initial), because we represent each object term not by its abstract syntax but by its denotation in a semantic algebra.
 
-また、著者の一人の Oleg Kiselyov 氏が自身のサイトで解説を公開しています。これによると、Final な関数は Initial な構文木と同じ始代数を別の形で表したものです。
+また、著者の一人の Oleg Kiselyov 氏が自身のサイトで解説を公開しています。これによると、Final な方法と Initial な方法は、同じ始代数を別の形で表したものです。
 
 > In the case of a first-order DSL, which can be described by an algebraic signature, both final and initial representations are initial algebras, and hence isomorphic.
 
-本記事では、Tagless Final について簡単に説明した上で、単純な言語を例に、Initial な構文木と Final な関数が、それぞれ全体として同じ始代数をなすことを確かめます。前提として、圏・関手・自然変換・（余）極限・モナドくらいの言葉は既知とします。いくつかの主張は、Lean 4 で証明をつけました。
+本記事では、Tagless Final について簡単に説明した上で、単純な言語を例に、Initial な方法と Final な方法が、どちらも同じ始代数を表していることを確かめます。圏・関手・自然変換・（余）極限・モナドは説明を省いています。いくつかの主張は、Lean 4 で証明をつけました。
 
 # Tagless Final とは
 
