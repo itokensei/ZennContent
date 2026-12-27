@@ -9,20 +9,24 @@ publication_name: "nextbeat"
 
 # はじめに
 
-友人から副作用をドメインから分離する方法としてTagless Finalを勧められました。Tagless Final はDSLの書き方の一つですが、やたらカッコいい名前をしています。Tagless Finalがどのような手法でなぜ有益なのか調べると同時に、その名前の由来について雑にAIに聞いてみたところ、興味深い返答をしてきました。
+友人から副作用をドメインから分離する方法として Tagless Final を勧められました。Tagless Final は DSL の書き方の一つですが、やたらカッコいい名前をしています。Tagless Final がどのような手法でなぜ有益なのか調べると同時に、その名前の由来について雑に AI に聞いてみたところ、興味深い返答をしてきました。
 
 > 2. なぜ「Final（ファイナル）」なのか？
 >プログラミング言語の解釈（エンコーディング）の設計手法には、大きく分けてInitial（初期）とFinal（最終）の2つがあります。
 >• Initial（初期エンコーディング）:
 >代数的なデータ型（ケースクラスや列挙型など）を使って、最初に「データ構造（構文木）」そのものを構築します。その後に、それを解釈する関数（インタプリタ）を別で実装します。
 >• Final（最終エンコーディング）:
->データ構造を先に作らず、関数（代数）のインターフェース（インターフェースや型クラス）を先に定義します。値はそのインターフェースの「評価結果そのも>の」として表現されます。圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
+>データ構造を先に作らず、関数（代数）のインターフェース（インターフェースや型クラス）を先に定義します。値はそのインターフェースの「評価結果そのもの」として表現されます。圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
 
-圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。では、Tagless Final は数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）で、著者の一人の Oleg Kiselyov 氏が自身のサイトで解説を公開しています。これによると、Final な関数は Initial な構文木と同じ始代数を別の形で表したもののようです。
+圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、Final と呼ぶ理由を次のように説明しています。
 
-> both final and initial representations are initial algebras, and hence isomorphic.
+> We call this approach final (in contrast to initial), because we represent each object term not by its abstract syntax but by its denotation in a semantic algebra.
 
-本記事では、Tagless Final について簡単に説明した上で、単純な言語を例に、Initial な構文木と Final な関数が、それぞれ全体として同じ始代数をなすことを確かめます。前提として、圏・関手・自然変換くらいの言葉は既知とします。いくつかの主張は、Lean 4 で証明をつけました。
+また、著者の一人の Oleg Kiselyov 氏が自身のサイトで解説を公開しています。これによると、Final な関数は Initial な構文木と同じ始代数を別の形で表したものです。
+
+> In the case of a first-order DSL, which can be described by an algebraic signature, both final and initial representations are initial algebras, and hence isomorphic.
+
+本記事では、Tagless Final について簡単に説明した上で、単純な言語を例に、Initial な構文木と Final な関数が、それぞれ全体として同じ始代数をなすことを確かめます。前提として、圏・関手・自然変換・（余）極限・モナドくらいの言葉は既知とします。いくつかの主張は、Lean 4 で証明をつけました。
 
 # Tagless Final とは
 
@@ -50,7 +54,7 @@ structure ExprAlg (Y : Type) where
   add : Y → Y → Y
 
 def fold {Y : Type} (alg : ExprAlg Y) : Expr → Y
-  | .literal n   => alg.literal n
+  | .literal n => alg.literal n
   | .add a b => alg.add (fold alg a) (fold alg b)
 
 def evalAlg : ExprAlg Int    := ⟨id, (· + ·)⟩
@@ -82,11 +86,11 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 
 どちらの方法でも解釈は後から足せて、新しい `ExprAlg` の値を作るだけです。ここでの `Y` を型構成子 `F[_]` とすると、Scala や Haskell でよく見る形になります。`F` に `IO` を渡せば本番用、`Id` や `State` を渡せばテスト用、という使い方もこの延長にあります。
 
-違いが生じるは構文を足すときです。Initial な方法で引き算を足すには `Expr` を書き換えて、既存の解釈すべてに場合分けを足す必要があります。Final な方法なら、引き算を持つ別の `structure` を用意すれば、既存の式やコードには手を入れずに済みます。
+違いが生じるのは構文を足すときです。Initial な方法で引き算を足すには、`Expr` と `fold` を書き換えて、既存の解釈すべてに引き算の扱いを足す必要があります。Final な方法なら、引き算を持つ別の `structure` を用意すれば、既存の式やコードには手を入れずに済みます。
 
 ## 補足：Tagless の意味
 
-ちなみに Tagless とは、その式がどんな値に評価されるのかを、実行時に区別する必要がないという意味です。Tagless Finalの書き方では、GADT や依存型といった高度な型システムの機能を使わずに、コンパイル時に型検査で区別できます。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値と関数を持つ言語を Initial で書こうとすると、事情が変わります。構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か、関数か」のタグを付けて返すしかありません。
+ちなみに Tagless とは、その式がどんな値に評価されるのかを、実行時に区別する必要がないという意味です。Tagless Final の書き方では、GADT や依存型といった高度な型システムの機能を使わずに、コンパイル時に型検査で区別できます。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値を持つ言語を Initial な方法で書こうとすると、事情が変わります。GADT や依存型を使わずに構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か」のタグを付けて返すしかありません。
 
 ```lean
 inductive ExprWithBool where
@@ -121,11 +125,11 @@ def evalTagged : ExprWithBool → Option Value
 
 Final な方法なら、解釈の型を `Y : Type → Type` に広げて、整数の式は `Y Int`、真偽値の式は `Y Bool` のように、対象言語の型をそのまま解釈の型に反映できます。そのためタグを持ち出さずに済みます。
 
-# 構文木は始代数
+# Initial な方法について
 
-Initial な方法である構文木が始代数であることをまず確かめましょう。
+Initial な構文木が全体として始代数をなすことを、まず確かめましょう。
 
-## F代数と始代数
+## $L$代数と始代数
 
 圏 $\mathcal{C}$ 上の関手 $L : \mathcal{C} \to \mathcal{C}$ に対し、対象 $Y$ と射 $\beta : LY \to Y$ の組 $(Y, \beta)$ を **$L$代数** と呼びます。$L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ は、$h \circ \beta = \gamma \circ Lh$ を満たす射 $h : Y \to Z$ です。$L$代数の圏 $\mathbf{Alg}(L)$ の始対象を **始代数** と呼びます。
 
@@ -153,7 +157,7 @@ $$
 ここで $\omega$-余極限とは、$X_0 \to X_1 \to X_2 \to \cdots$ という可算の鎖の余極限のことである。
 :::
 
-:::details 証明
+:::details 証明の概略
 $L$ は $\omega$-余極限を保つので、$LA \cong \operatorname{colim} LD$ です。$LD$ は $L0 \to L^2 0 \to \cdots$ で、これは $D$ から先頭の $0$ を除いたものです。先頭の1項を除いても余極限は変わらないので、$\operatorname{colim} LD \cong \operatorname{colim} D = A$ となり、同型 $\alpha : LA \cong A$ が得られます。
 
 任意の $L$代数 $(Y, \beta)$ に対しては、$f_0 = \,! : 0 \to Y$、$f_{n+1} = \beta \circ L f_n$ とおくと、$D$ からの余錐になります。余極限の普遍性から $f : A \to Y$ が一つに決まります。これが $L$代数の射であることと一意性も、同じく普遍性から従います。
@@ -163,7 +167,7 @@ $L$ は $\omega$-余極限を保つので、$LA \cong \operatorname{colim} LD$ �
 
 ## 自由モナドの構成
 
-Initial な方法の例に、Free モナドがあります。命令を構文木として組み立ててから、あとでインタプリタで解釈する方法です。この構文木全体も、変数ごとに始代数として作れることを見ていきます。
+Initial な方法の例に、自由モナド（Free モナド）があります。命令を構文木として組み立ててから、あとでインタプリタで解釈する方法です。この構文木全体も、変数の集合ごとに始代数として作れることを見ていきます。
 
 関手 $T$ と対象 $X$ に対し、関手 $H_X(Y) = X + TY$ を考えます。$T$ が $\omega$-余極限を保てば $H_X$ も保つので、Adámek の定理から始代数が存在します。それを $FX$ と書くと、Adámek の定理の証明で見たとおり、構造射は同型なので
 
@@ -171,7 +175,7 @@ $$
 FX \cong X + T(FX)
 $$
 
-となります。左の入射 $X \to FX$ がモナドの単位 $\eta$ で、Haskell の `Pure` です。右の入射 $T(FX) \to FX$ が `Roll` です。
+となります。左の入射 $X \to FX$ がモナドの単位 $\eta$ で、右の入射を $\mathrm{roll} : T(FX) \to FX$ と書きます。
 
 モナドの積 $\mu : F(FX) \to FX$ は、始代数の普遍性から得られます。$FX$ は $[\mathrm{id}, \mathrm{roll}] : FX + T(FX) \to FX$ によって $H_{FX}$代数になるので、始代数 $F(FX)$ からそこへの唯一の射を $\mu$ とします。プログラムで言えば、葉に置かれた木を差し込んで平らにする操作（代入）です。
 
@@ -184,8 +188,8 @@ inductive Term (X : Type) where
   | add : Term X → Term X → Term X
 
 def Term.bind {X Y : Type} : Term X → (X → Term Y) → Term Y
-  | .var x,   k => k x
-  | .literal n,   _ => .literal n
+  | .var x, k => k x
+  | .literal n, _ => .literal n
   | .add a b, k => .add (a.bind k) (b.bind k)
 
 def Term.join {X : Type} (t : Term (Term X)) : Term X := t.bind id  -- μ
@@ -197,12 +201,12 @@ def Term.join {X : Type} (t : Term (Term X)) : Term X := t.bind id  -- μ
 
 ```lean
 def toExpr : Term Empty → Expr
-  | .var x   => nomatch x
-  | .literal n   => .literal n
+  | .var x => nomatch x
+  | .literal n => .literal n
   | .add a b => .add (toExpr a) (toExpr b)
 
 def ofExpr : Expr → Term Empty
-  | .literal n   => .literal n
+  | .literal n => .literal n
   | .add a b => .add (ofExpr a) (ofExpr b)
 
 theorem to_of (e : Expr) : toExpr (ofExpr e) = e := by
@@ -215,7 +219,7 @@ theorem of_to (t : Term Empty) : ofExpr (toExpr t) = t := by
   | add a b iha ihb => simp [toExpr, ofExpr, iha, ihb]
 ```
 
-Initial な構文木は、名前のとおり全体として始代数をなしていました。Free モナドも、変数ごとに始代数をとったものです。
+Initial な構文木は、名前のとおり全体として始代数をなしていました。自由モナドも、変数の集合 $X$ ごとに始代数をとったものです。
 
 # Final な方法について
 
@@ -227,7 +231,7 @@ Final な方法では、式 `f1` の型は「どんな `Y` とどんな `ExprAlg
 def Church : Type 1 := (Y : Type) → ExprAlg Y → Y
 ```
 
-数式で書けば $\forall Y.\, ((LY \to Y) \to Y)$ です。自然数のチャーチ数 $\forall Y.\,((Y \to Y) \to Y \to Y)$ を一般の関手に広げたもので、型付きラムダ計算の文脈では **Böhm-Berarducci エンコーディング** と呼ばれます。Kiselyov も、通常の代数的データ型については Tagless Final の表現は Böhm-Berarducci エンコーディングの一種であると述べています。
+数式で書けば $\forall Y.\, ((LY \to Y) \to Y)$ です。自然数のチャーチ数 $\forall Y.\,((Y \to Y) \to Y \to Y)$ を一般の関手に広げたもので、型付きラムダ計算の文脈では **Böhm-Berarducci エンコーディング** と呼ばれます。Kiselyov 氏も、通常の代数的データ型については Tagless Final の表現は Böhm-Berarducci エンコーディングの一種であると述べています。
 
 > Thus, for ordinary algebraic data types, the tagless-final representation is a form of the Boehm-Berarducci encoding
 
@@ -240,7 +244,7 @@ def Church.literal (n : Int) : Church := fun _ β => β.literal n
 def Church.add (c d : Church) : Church := fun Y β => β.add (c Y β) (d Y β)
 ```
 
-原論文はパラメトリシティを前提にしています。そこで本記事では、パラメトリシティから導かれる条件（Wadler の自由定理）である自然性を課します。`Church` の値のうち、次の条件を満たすものに絞ります。どんな $L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ に対しても、$h(c_Y(\beta)) = c_Z(\gamma)$ が成り立つことです。この条件を自然性と呼び、自然性を満たす値の集まりを `NChurch` とします。
+Final な方法で書いた `f1` は、渡された解釈の演算を組み合わせて値を作るだけで、解釈の型 `Y` の中身には触れません。この性質を式で書いた次の条件で、`Church` の値を絞ります。どんな $L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ に対しても、$h(c_Y(\beta)) = c_Z(\gamma)$ が成り立つことです。この条件を自然性と呼び、自然性を満たす値の集まりを `NChurch` とします。
 
 ```lean
 def IsNatural (c : Church) : Prop :=
@@ -252,7 +256,7 @@ def IsNatural (c : Church) : Prop :=
 def NChurch : Type 1 := { c : Church // IsNatural c }
 ```
 
-`literal` と `add` は自然性を保つので、`NChurch` も $L$代数になります。
+`literal` と `add` は自然性を保つので、`NChurch` も $L$代数になります。Lean では、`Church` がすべての型 `Y` にわたる関数なので、`NChurch` は1つ上の階層の型（`Type 1`）になります。そのため `ExprAlg NChurch` とは書けず、演算を個別に定義しています。
 
 ```lean
 def NChurch.literal (n : Int) : NChurch :=
@@ -312,17 +316,16 @@ theorem toN_fromN (c : NChurch) : toN (fromN c) = c := by
 
 # おわりに
 
-AI は、Tagless Final の「Final」を圏論の終対象に由来すると答えました。原論文等を参照しながら自分で確かめてみると、Final な関数は全体として Initial な構文木と同じ始代数をなしていて、終対象との関連は確認できませんでした。
+AI は、Tagless Final の「Final」を圏論の終対象に由来すると答えました。原論文によれば、Final は Initial との対比で付けられた名前です。数学的にも、Final な関数は全体として Initial な構文木と同じ始代数をなしていて、終対象は出てきませんでした。
 
-Initial な構文木が全体として始代数をなすことは、Adámek の定理から分かります。Final な関数は、原論文が前提にするパラメトリシティから導かれる自然性を課すと、全体として構文木と同型な始代数をなします。
+Initial な構文木が全体として始代数をなすことは、Adámek の定理から分かります。Final な関数は、自然性を課すと、全体として構文木と同型な始代数をなします。
 
-当たり前ですが、専門的な内容になるほどAI が正しい回答をしているのか判断することが難しくなります。何度も問い直したり、情報源を出させたり、証明を書かせたりするようにしましょう。
+当たり前ですが、専門的な内容になるほど AI が正しい回答をしているのか判断することが難しくなります。何度も問い直したり、情報源を出させたり、証明を書かせたりするようにしましょう。
 
 # 参考文献
 
 - J. Carette, O. Kiselyov, C. Shan, "Finally Tagless, Partially Evaluated: Tagless Staged Interpreters for Simpler Typed Languages", *Journal of Functional Programming* 19(5):509–543, 2009.
-- O. Kiselyov, "Typed Tagless Final Interpreters", https://okmij.org/ftp/tagless-final/index.html
-- O. Kiselyov, "Boehm-Berarducci encoding", https://okmij.org/ftp/tagless-final/course/Boehm-Berarducci.html
+- O. Kiselyov, "Tagless-Final Style", https://okmij.org/ftp/tagless-final/index.html
+- O. Kiselyov, "Boehm-Berarducci Encoding", https://okmij.org/ftp/tagless-final/course/Boehm-Berarducci.html
 - C. Böhm, A. Berarducci, "Automatic Synthesis of Typed Lambda-Programs on Term Algebras", *Theoretical Computer Science* 39:135–154, 1985.
 - J. Adámek, "Free algebras and automata realizations in the language of categories", *Commentationes Mathematicae Universitatis Carolinae* 15(4), 1974.
-- P. Wadler, "Theorems for free!", *FPCA* 1989.
