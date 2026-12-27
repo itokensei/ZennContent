@@ -22,7 +22,7 @@ publication_name: "nextbeat"
 
 > both final and initial representations are initial algebras, and hence isomorphic.
 
-本記事では、Tagless Final について簡単に説明した上で、{{内容を確定してから、文言をおく}}を確かめます。前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。数学的な主張は、Lean 4 のコードで書いています。
+本記事では、Tagless Final について簡単に説明した上で、簡単な言語を例に、Initial 側の構文木と Final 側の表現が、どちらも同じ始代数になることを確かめます。前提として、圏・関手・始対象・余極限くらいの言葉は既知とします。数学的な主張は、Lean 4 のコードで書いています。
 
 # Tagless Final とは
 
@@ -86,7 +86,7 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 
 ## 補足：Tagless の意味
 
-ちなみに Tagless というのは、型の印（タグ）がいらないという意味です。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値と関数を持つ言語を Initial で書こうとすると、事情が変わります。構文木を一つのデータ型にまとめると、評価結果も「整数か、真偽値か、関数か」の印（タグ）を付けた値で返すしかありません。
+ちなみに Tagless の「タグ」とは、その式がどんな値に評価されるのかを表すものです。Tagless は、GADT や依存型といった高度な型システムの機能を使わずに、このタグをなくせるという意味です。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値と関数を持つ言語を Initial で書こうとすると、事情が変わります。構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か、関数か」のタグを付けて返すしかありません。
 
 ```lean
 inductive ExprWithBool where
@@ -240,7 +240,7 @@ def Church.literal (n : Int) : Church := fun _ β => β.literal n
 def Church.add (c d : Church) : Church := fun Y β => β.add (c Y β) (d Y β)
 ```
 
-`Church` の値のうち、次の条件を満たすものに絞ります。どんな $L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ に対しても、$h(c_Y(\beta)) = c_Z(\gamma)$ が成り立つことです。この条件を自然性と呼び、自然性を満たす値の集まりを `NChurch` とします。
+原論文はパラメトリシティを前提にしています。そこで本記事では、パラメトリシティから導かれる条件（Wadler の自由定理）である自然性を課します。`Church` の値のうち、次の条件を満たすものに絞ります。どんな $L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ に対しても、$h(c_Y(\beta)) = c_Z(\gamma)$ が成り立つことです。この条件を自然性と呼び、自然性を満たす値の集まりを `NChurch` とします。
 
 ```lean
 def IsNatural (c : Church) : Prop :=
@@ -312,11 +312,11 @@ theorem toN_fromN (c : NChurch) : toN (fromN c) = c := by
 
 # おわりに
 
-Tagless Final の「Final」は、圏論の終対象を指して付けられた名前ではありませんでした。呼び名は論文の外で広まったもので、著者は「歴史的な偶然」と書いています。Initial と対になるラベルです。
+AI は、Tagless Final の「Final」を圏論の終対象に由来すると答えました。確かめてみると、Final 側の表現は Initial 側の構文木と同じ始代数になっていて、終対象との関連は確認できませんでした。
 
-数学的には、Initial 側の自由モナドは実際に始代数でした。Final 側も始代数と同型になることは、原典に書かれています。高階の言語でどうなるかは、今回は追えていません。
+Initial 側の構文木が始代数になることは、Adámek の定理から分かります。Final 側は、原論文が前提にするパラメトリシティから導かれる自然性を課すと、構文木と同型な始代数になります。
 
-AI の答えは、最初は誤りで、訂正後も著者の発言を作っていました。Tagless の説明では、正しかった内容を指摘に押されて引っ込めてもいます。とはいえ、問答の相手としては役に立ちました。Adámek の定理の証明や自由モナドの構成は、AI に問い返しながら思い出したものです。AI が肯定しても訂正しても、そのまま受け取らずに原典と証明で確かめる、というのが今回の教訓でした。
+AI の答えは、そのまま受け取らずに、原典と証明で確かめる、というのが今回の教訓でした。
 
 # 参考文献
 
@@ -325,3 +325,4 @@ AI の答えは、最初は誤りで、訂正後も著者の発言を作って�
 - O. Kiselyov, "Boehm-Berarducci encoding", https://okmij.org/ftp/tagless-final/course/Boehm-Berarducci.html
 - C. Böhm, A. Berarducci, "Automatic Synthesis of Typed Lambda-Programs on Term Algebras", *Theoretical Computer Science* 39:135–154, 1985.
 - J. Adámek, "Free algebras and automata realizations in the language of categories", *Commentationes Mathematicae Universitatis Carolinae* 15(4), 1974.
+- P. Wadler, "Theorems for free!", *FPCA* 1989.
