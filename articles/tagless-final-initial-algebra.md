@@ -20,7 +20,7 @@ publication_name: "nextbeat"
 
 圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。
 
-では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、Final と呼ぶ理由を次のように説明しています（1.3節）。
+では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、構文木を用いた Initial な方法との対比で、Final と呼んでいるようです（1.3節）。
 
 > We call this approach final (in contrast to initial), because we represent each object term not by its abstract syntax but by its denotation in a semantic algebra.
 
