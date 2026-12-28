@@ -251,7 +251,7 @@ def Church.literal (n : Int) : Church := fun _ β => β.literal n
 def Church.add (c d : Church) : Church := fun Y β => β.add (c Y β) (d Y β)
 ```
 
-Final な方法で書いた `f1` は、渡された解釈の演算を組み合わせて値を作るだけで、解釈の型 `Y` の中身には触れません。この性質を式で書いた次の条件で、`Church` の値を絞ります。どんな $L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ に対しても、$h(c_Y(\beta)) = c_Z(\gamma)$ が成り立つことです。この条件を自然性と呼び、自然性を満たす値の集まりを `NChurch` とします。
+Final な方法で書いた `f1` は、渡された解釈の演算を組み合わせて値を作るだけで、解釈の型 `Y` の中身には触れません。この性質を式で書いた次の条件で、`Church` の値を絞ります。`Church` の値 $c$ に、型 $Y$ と $L$代数の構造 $\beta$ を渡した結果を $c_Y(\beta)$（Lean では `c Y β`）と書きます。どんな $L$代数の射 $h : (Y, \beta) \to (Z, \gamma)$ に対しても、$h(c_Y(\beta)) = c_Z(\gamma)$ が成り立つことです。この条件を自然性と呼び、自然性を満たす値の集まりを `NChurch` とします。
 
 ```lean
 def IsNatural (c : Church) : Prop :=
