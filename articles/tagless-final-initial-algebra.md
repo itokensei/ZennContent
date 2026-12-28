@@ -1,5 +1,5 @@
 ---
-title: "【ハルシネーション】AI に Tagless Final の由来を聞いたら、圏論の話が返ってきた"
+title: "ハルシネーション：AI に Tagless Final の由来を聞いたら、圏論の話が返ってきた"
 emoji: "🏁"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["lean4", "圏論", "関数型プログラミング", "taglessfinal", "ai"]
@@ -18,7 +18,9 @@ publication_name: "nextbeat"
 >• Final（最終エンコーディング）:
 >データ構造を先に作らず、関数（代数）のインターフェース（インターフェースや型クラス）を先に定義します。値はそのインターフェースの「評価結果そのもの」として表現されます。圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
 
-圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、Final と呼ぶ理由を次のように説明しています（1.3節）。
+圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。
+
+では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、Final と呼ぶ理由を次のように説明しています（1.3節）。
 
 > We call this approach final (in contrast to initial), because we represent each object term not by its abstract syntax but by its denotation in a semantic algebra.
 
@@ -90,7 +92,8 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 
 ## 補足：Tagless の意味
 
-ちなみに Tagless とは、その式がどんな値に評価されるのかを、実行時に区別する必要がないという意味です。Tagless Final の書き方では、GADT や依存型といった高度な型システムの機能を使わずに、コンパイル時に型検査で区別できます。上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値を持つ言語を Initial な方法で書こうとすると、事情が変わります。GADT や依存型を使わずに構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か」のタグを付けて返すしかありません。
+ちなみに Tagless とは、その式がどんな値に評価されるのかを、実行時に区別する必要がないという意味です。Tagless Final の書き方では、GADT や依存型といった高度な型システムの機能を使わずに、コンパイル時に型検査で区別できます。上の例には整数しか出てこないので、型を区別する必要がありません。
+ところが、整数と真偽値を持つ言語を Initial な方法で書こうとすると、事情が変わります。GADT や依存型を使わずに構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か」のタグを付けて返すしかありません。
 
 ```lean
 inductive ExprWithBool where
