@@ -1,5 +1,5 @@
 ---
-title: "（仮）Tagless Final の Final は圏論の Final か？ AI の答えを Lean で確かめた"
+title: "【ハルシネーション】AI に Tagless Final の由来を聞いたら、圏論の話が返ってきた"
 emoji: "🏁"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["lean4", "圏論", "関数型プログラミング", "taglessfinal", "ai"]
