@@ -1,5 +1,5 @@
 ---
-title: "（仮）Tagless Final の Final は圏論の Final か？ AI の答えを Lean で確かめた"
+title: "【ハルシネーション】AI に Tagless Final の由来を聞いたら、圏論の話が返ってきた"
 emoji: "🏁"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["lean4", "圏論", "関数型プログラミング", "taglessfinal", "ai"]
@@ -9,7 +9,7 @@ publication_name: "nextbeat"
 
 # はじめに
 
-友人から副作用をドメインから分離する方法として Tagless Final を勧められました。Tagless Final は DSL の書き方の一つですが、やたらカッコいい名前をしています。Tagless Final がどのような手法でなぜ有益なのか調べると同時に、その名前の由来について雑に AI に聞いてみたところ、興味深い返答をしてきました。
+友人から副作用をドメインから分離する方法として Tagless Final を勧められました。Tagless Final は DSL の書き方の一つですが、やたらカッコいい名前をしています。Tagless Final がどのような手法でなぜ有益なのか調べると同時に、その名前の由来について雑に AI に聞いてみたところ、興味深い返答をしてきました（回答の一部を抜粋）。
 
 > 2. なぜ「Final（ファイナル）」なのか？
 >プログラミング言語の解釈（エンコーディング）の設計手法には、大きく分けてInitial（初期）とFinal（最終）の2つがあります。
@@ -18,11 +18,11 @@ publication_name: "nextbeat"
 >• Final（最終エンコーディング）:
 >データ構造を先に作らず、関数（代数）のインターフェース（インターフェースや型クラス）を先に定義します。値はそのインターフェースの「評価結果そのもの」として表現されます。圏論という数学の概念における「最終対象（Terminal/Final object）」に由来しています。
 
-圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、Final と呼ぶ理由を次のように説明しています。
+圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、Final と呼ぶ理由を次のように説明しています（1.3節）。
 
 > We call this approach final (in contrast to initial), because we represent each object term not by its abstract syntax but by its denotation in a semantic algebra.
 
-また、著者の一人の Oleg Kiselyov 氏が自身のサイトで解説を公開しています。これによると、Final な方法と Initial な方法は、同じ始代数を別の形で表したものです。
+また、著者の一人の Oleg Kiselyov 氏が、自身のサイトの [Tagless-Final Style](https://okmij.org/ftp/tagless-final/index.html) のページで解説を公開しています。これによると、Final な方法と Initial な方法は、同じ始代数を別の形で表したものです。
 
 > In the case of a first-order DSL, which can be described by an algebraic signature, both final and initial representations are initial algebras, and hence isomorphic.
 
@@ -231,9 +231,9 @@ Final な方法では、式 `f1` の型は「どんな `Y` とどんな `ExprAlg
 def Church : Type 1 := (Y : Type) → ExprAlg Y → Y
 ```
 
-数式で書けば $\forall Y.\, ((LY \to Y) \to Y)$ です。自然数のチャーチ数 $\forall Y.\,((Y \to Y) \to Y \to Y)$ を一般の関手に広げたもので、型付きラムダ計算の文脈では **Böhm-Berarducci エンコーディング** と呼ばれます。Kiselyov 氏も、通常の代数的データ型については Tagless Final の表現は Böhm-Berarducci エンコーディングの一種であると述べています。
+数式で書けば $\forall Y.\, ((LY \to Y) \to Y)$ です。自然数のチャーチ数 $\forall Y.\,((Y \to Y) \to Y \to Y)$ を一般の関手に広げたもので、型付きラムダ計算の文脈では **Böhm-Berarducci エンコーディング** と呼ばれます。Kiselyov 氏も、[Boehm-Berarducci Encoding](https://okmij.org/ftp/tagless-final/course/Boehm-Berarducci.html) のページで、通常の代数的データ型については Tagless Final の表現は Böhm-Berarducci エンコーディングの一種であると述べています。
 
-> Thus, for ordinary algebraic data types, the tagless-final representation is a form of the Boehm-Berarducci encoding
+> Thus, for ordinary algebraic data types, the tagless-final representation is a form of the Boehm-Berarducci encoding …
 
 ## Final な関数も全体として始代数をなす
 
