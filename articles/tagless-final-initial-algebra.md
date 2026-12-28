@@ -20,7 +20,7 @@ publication_name: "nextbeat"
 
 圏論を学んできた身としては、最後の一文で圏論の概念に関わりがあるのかと大変ワクワクしたのですが、深掘りして質問するとどうやらハルシネーションだったようです。
 
-では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、構文木を用いた Initial な方法との対比で、Final と呼んでいるようです（1.3節）。
+では、Tagless Final には数学的にどのような意味があるのでしょうか。この手法の元になったのは Carette・Kiselyov・Shan の論文 "Finally Tagless, Partially Evaluated"（2009）です。論文では、抽象構文木を用いた Initial な方法との対比で、Final と呼んでいるようです（1.3節）。
 
 > We call this approach final (in contrast to initial), because we represent each object term not by its abstract syntax but by its denotation in a semantic algebra.
 
@@ -36,9 +36,9 @@ publication_name: "nextbeat"
 
 整数リテラルと足し算だけからなる小さな言語を考えます。`1 + (2 + 3)` のような式が書けて、それを「計算する」「文字列にする」など、いくつかの方法で解釈したいとします。
 
-## 構文木を作ってから解釈する（Initial）
+## 抽象構文木を作ってから解釈する（Initial）
 
-Initial な方法では、構文木をデータ型として定義します。
+Initial な方法では、抽象構文木をデータ型として定義します。
 
 ```lean
 inductive Expr where
@@ -48,7 +48,7 @@ inductive Expr where
 
 `literal` は整数リテラル、`add` は足し算です。たとえば `.add (.literal 1) (.literal 2)` が `1 + 2` です。
 
-解釈は、構文木を再帰的に畳み込む関数として書きます。「整数をどう解釈するか」と「足し算をどう解釈するか」の組を、解釈（インタプリタ）としてまとめておきます。
+解釈は、抽象構文木を再帰的に畳み込む関数として書きます。「整数をどう解釈するか」と「足し算をどう解釈するか」の組を、解釈（インタプリタ）としてまとめておきます。
 
 ```lean
 structure ExprAlg (Y : Type) where
@@ -68,11 +68,11 @@ def e1 : Expr := .add (.literal 1) (.add (.literal 2) (.literal 3))
 #eval fold showAlg e1  -- "(1 + (2 + 3))"
 ```
 
-構文木というデータが先にあって、解釈は後から渡します。これが **Initial** な方法です。
+抽象構文木というデータが先にあって、解釈は後から渡します。これが **Initial** な方法です。
 
 ## 解釈を受け取る関数として書く（Final）
 
-Tagless Final では構文木を作らず、式を「解釈を受け取って、その解釈での結果を返す関数」として直接書きます。
+Tagless Final では抽象構文木を作らず、式を「解釈を受け取って、その解釈での結果を返す関数」として直接書きます。
 
 ```lean
 def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
@@ -93,7 +93,7 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 ## 補足：Tagless の意味
 
 ちなみに Tagless とは、その式がどんな値に評価されるのかを、実行時に区別する必要がないという意味です。Tagless Final の書き方では、GADT や依存型といった高度な型システムの機能を使わずに、コンパイル時に型検査で区別できます。上の例には整数しか出てこないので、型を区別する必要がありません。
-ところが、整数と真偽値を持つ言語を Initial な方法で書こうとすると、事情が変わります。GADT や依存型を使わずに構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か」のタグを付けて返すしかありません。
+ところが、整数と真偽値を持つ言語を Initial な方法で書こうとすると、事情が変わります。GADT や依存型を使わずに抽象構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か」のタグを付けて返すしかありません。
 
 ```lean
 inductive ExprWithBool where
@@ -130,7 +130,7 @@ Final な方法なら、解釈の型を `Y : Type → Type` に広げて、整�
 
 # Initial な方法について
 
-Initial な方法の構文木が、全体として始代数をなすことを、まず確かめましょう。
+Initial な方法の抽象構文木が、全体として始代数をなすことを、まず確かめましょう。
 
 ## $L$代数と始代数
 
@@ -166,11 +166,11 @@ $L$ は $\omega$-余極限を保つので、$LA \cong \operatorname{colim} LD$ �
 任意の $L$代数 $(Y, \beta)$ に対しては、$f_0 = \,! : 0 \to Y$、$f_{n+1} = \beta \circ L f_n$ とおくと、$D$ からの余錐になります。余極限の普遍性から $f : A \to Y$ が一つに決まります。これが $L$代数の射であることと一意性も、同じく普遍性から従います。
 :::
 
-多項式関手 $LX = \mathbb{Z} + X \times X$ は $\omega$-余極限を保つので、この定理が使えます。$L^n 0$ は深さ $n$ 未満の構文木の全体（リテラルだけの木を深さ 0 と数えます）で、その和集合が有限の深さの構文木全体、つまり `Expr` です。
+多項式関手 $LX = \mathbb{Z} + X \times X$ は $\omega$-余極限を保つので、この定理が使えます。$L^n 0$ は深さ $n$ 未満の抽象構文木の全体（リテラルだけの木を深さ 0 と数えます）で、その和集合が有限の深さの抽象構文木全体、つまり `Expr` です。
 
 ## 自由モナドの構成
 
-Initial な方法の例に、自由モナド（Free モナド）があります。命令を構文木として組み立ててから、あとでインタプリタで解釈する方法です。この構文木全体も、変数の集合ごとに始代数として作れることを見ていきます。
+Initial な方法の例に、自由モナド（Free モナド）があります。命令を抽象構文木として組み立ててから、あとでインタプリタで解釈する方法です。この抽象構文木全体も、変数の集合ごとに始代数として作れることを見ていきます。
 
 関手 $T$ と対象 $X$ に対し、関手 $H_X(Y) = X + TY$ を考えます。$T$ が $\omega$-余極限を保てば $H_X$ も保つので、Adámek の定理から始代数が存在します。それを $FX$ と書くと、Adámek の定理の証明で見たとおり、構造射は同型なので
 
@@ -200,7 +200,7 @@ def Term.join {X : Type} (t : Term (Term X)) : Term X := t.bind id  -- μ
 
 ## Expr は「変数のない項」
 
-変数の集合を空にした $F0$ は、変数を含まない構文木の全体です。実際、`Term Empty` と `Expr` は同型です。
+変数の集合を空にした $F0$ は、変数を含まない抽象構文木の全体です。実際、`Term Empty` と `Expr` は同型です。
 
 ```lean
 def toExpr : Term Empty → Expr
@@ -222,7 +222,7 @@ theorem of_to (t : Term Empty) : ofExpr (toExpr t) = t := by
   | add a b iha ihb => simp [toExpr, ofExpr, iha, ihb]
 ```
 
-Initial な方法の構文木は、全体として始代数をなしていました。自由モナドも、変数の集合 $X$ ごとに始代数をとったものです。
+Initial な方法の抽象構文木は、全体として始代数をなしていました。自由モナドも、変数の集合 $X$ ごとに始代数をとったものです。
 
 # Final な方法について
 
@@ -271,7 +271,7 @@ def NChurch.add (c d : NChurch) : NChurch :=
     rw [ha, c.2 β γ h hl ha, d.2 β γ h hl ha]⟩
 ```
 
-`Expr` と `NChurch` の間に、写像を作ります。`toN` は、`Expr` の式を「代数を受け取ったら `fold` する関数」に変えます。`fold` は $L$代数の射と可換なので（`fold_hom`）、`toN e` は自然性を満たします。逆向きの `fromN` は、構文木を作る代数を渡して `Expr` に戻します。
+`Expr` と `NChurch` の間に、写像を作ります。`toN` は、`Expr` の式を「代数を受け取ったら `fold` する関数」に変えます。`fold` は $L$代数の射と可換なので（`fold_hom`）、`toN e` は自然性を満たします。逆向きの `fromN` は、抽象構文木を作る代数を渡して `Expr` に戻します。
 
 ```lean
 def exprAlg : ExprAlg Expr := ⟨.literal, .add⟩
@@ -319,9 +319,9 @@ theorem toN_fromN (c : NChurch) : toN (fromN c) = c := by
 
 # おわりに
 
-AI は、Tagless Final の「Final」を圏論の終対象に由来すると答えました。原論文によれば、Final は Initial との対比で付けられた名前です。数学的にも、Final な方法の関数は、全体として Initial な方法の構文木と同じ始代数をなしていて、終対象は出てきませんでした。
+AI は、Tagless Final の「Final」を圏論の終対象に由来すると答えました。原論文によれば、Final は Initial との対比で付けられた名前です。数学的にも、Final な方法の関数は、全体として Initial な方法の抽象構文木と同じ始代数をなしていて、終対象は出てきませんでした。
 
-Initial な方法の構文木が全体として始代数をなすことは、Adámek の定理から分かります。Final な方法の関数は、自然性を課すと、全体として構文木と同型な始代数をなします。
+Initial な方法の抽象構文木が全体として始代数をなすことは、Adámek の定理から分かります。Final な方法の関数は、自然性を課すと、全体として抽象構文木と同型な始代数をなします。
 
 当たり前ですが、専門的な内容になるほど AI が正しい回答をしているのか判断することが難しくなります。何度も問い直したり、情報源を出させたり、証明を書かせたりするようにしましょう。
 
