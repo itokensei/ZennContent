@@ -1,5 +1,5 @@
 ---
-title: "ハルシネーション：AI に Tagless Final の由来を聞いたら、圏論の話が返ってきた"
+title: "Tagless Final の由来を圏論と Lean 4 で検証してみた"
 emoji: "🏁"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["lean4", "圏論", "関数型プログラミング", "taglessfinal", "ai"]
@@ -31,7 +31,7 @@ publication_name: "nextbeat"
 
 > In the case of a first-order DSL, which can be described by an algebraic signature, both final and initial representations are initial algebras, and hence isomorphic.
 
-本記事では、Tagless Final について簡単に説明した上で、単純な言語を例に、Initial な方法と Final な方法が、どちらも同じ始代数を表していることを確かめます。圏・関手・自然変換・（余）極限・モナドは説明を省いています。いくつかの主張は、Lean 4 で証明をつけました。
+本記事では、Tagless Final について簡単に説明した上で、単純な言語を例に、Initial な方法と Final な方法が、どちらも同じ始代数を表していることを確かめます。圏論の基本的な知識がある方を対象とし、圏・関手・自然変換・（余）極限・モナドは説明を省いています。コード例は Lean 4 で書いていて、いくつかの主張には証明もつけました。
 
 # Tagless Final とは
 
@@ -95,7 +95,7 @@ def f1 {Y : Type} (alg : ExprAlg Y) : Y :=
 
 ## 補足：Tagless の意味
 
-ちなみに Tagless とは、その式がどんな値に評価されるのかを、実行時に区別する必要がないという意味です。Tagless Final の書き方では、GADT や依存型といった高度な型システムの機能を使わずに、コンパイル時に型検査で区別できます。
+ちなみに Tagless とは、その式がどんな型の値（整数か真偽値かなど）に評価されるのかを、実行時のタグで区別する必要がない、くらいの意味です。Tagless Final の書き方では、GADT や依存型といった高度な型システムの機能を使わずに、コンパイル時に型検査で区別できます。
 
 上の例には整数しか出てこないので、型を区別する必要がありません。ところが、整数と真偽値を持つ言語を Initial な方法で書こうとすると、事情が変わります。GADT や依存型を使わずに抽象構文木を一つのデータ型にまとめると、評価結果に「整数か、真偽値か」のタグを付けて返すしかありません。
 
