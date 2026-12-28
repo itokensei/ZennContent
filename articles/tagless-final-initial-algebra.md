@@ -130,7 +130,7 @@ Final な方法なら、解釈の型を `Y : Type → Type` に広げて、整�
 
 # Initial な方法について
 
-Initial な構文木が全体として始代数をなすことを、まず確かめましょう。
+Initial な方法の構文木が、全体として始代数をなすことを、まず確かめましょう。
 
 ## $L$代数と始代数
 
@@ -222,7 +222,7 @@ theorem of_to (t : Term Empty) : ofExpr (toExpr t) = t := by
   | add a b iha ihb => simp [toExpr, ofExpr, iha, ihb]
 ```
 
-Initial な構文木は、名前のとおり全体として始代数をなしていました。自由モナドも、変数の集合 $X$ ごとに始代数をとったものです。
+Initial な方法の構文木は、全体として始代数をなしていました。自由モナドも、変数の集合 $X$ ごとに始代数をとったものです。
 
 # Final な方法について
 
@@ -238,7 +238,7 @@ def Church : Type 1 := (Y : Type) → ExprAlg Y → Y
 
 > Thus, for ordinary algebraic data types, the tagless-final representation is a form of the Boehm-Berarducci encoding …
 
-## Final な関数も全体として始代数をなす
+## Final な方法の関数も全体として始代数をなす
 
 `Church` の上に、`literal` と `add` を定義します。
 
@@ -319,9 +319,9 @@ theorem toN_fromN (c : NChurch) : toN (fromN c) = c := by
 
 # おわりに
 
-AI は、Tagless Final の「Final」を圏論の終対象に由来すると答えました。原論文によれば、Final は Initial との対比で付けられた名前です。数学的にも、Final な関数は全体として Initial な構文木と同じ始代数をなしていて、終対象は出てきませんでした。
+AI は、Tagless Final の「Final」を圏論の終対象に由来すると答えました。原論文によれば、Final は Initial との対比で付けられた名前です。数学的にも、Final な方法の関数は、全体として Initial な方法の構文木と同じ始代数をなしていて、終対象は出てきませんでした。
 
-Initial な構文木が全体として始代数をなすことは、Adámek の定理から分かります。Final な関数は、自然性を課すと、全体として構文木と同型な始代数をなします。
+Initial な方法の構文木が全体として始代数をなすことは、Adámek の定理から分かります。Final な方法の関数は、自然性を課すと、全体として構文木と同型な始代数をなします。
 
 当たり前ですが、専門的な内容になるほど AI が正しい回答をしているのか判断することが難しくなります。何度も問い直したり、情報源を出させたり、証明を書かせたりするようにしましょう。
 
