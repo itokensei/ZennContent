@@ -24,7 +24,7 @@ publication_name: "nextbeat"
 
 > We call this approach final (in contrast to initial), because we represent each object term not by its abstract syntax but by its denotation in a semantic algebra.
 
-また、著者の一人の Oleg Kiselyov 氏が、自身のサイトの [Tagless-Final Style](https://okmij.org/ftp/tagless-final/index.html) のページで解説を公開しています。これによると、Final な方法と Initial な方法は、同じ始代数を別の形で表したものです。
+また、著者の一人の Oleg Kiselyov 氏が、自身のサイトの [Tagless-Final Style](https://okmij.org/ftp/tagless-final/index.html) のページで解説を公開しています。これによると、Final な方法と Initial な方法は、同じ始代数（initial algebra）を別の形で表したものです。
 
 > In the case of a first-order DSL, which can be described by an algebraic signature, both final and initial representations are initial algebras, and hence isomorphic.
 
