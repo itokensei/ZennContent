@@ -3,7 +3,7 @@ title: "Tagless Final の由来を圏論と Lean 4 で検証してみた"
 emoji: "🏁"
 type: "tech" # tech: 技術記事 / idea: アイデア
 topics: ["lean4", "圏論", "関数型プログラミング", "taglessfinal", "ai"]
-published: false
+published: true
 publication_name: "nextbeat"
 ---
 
